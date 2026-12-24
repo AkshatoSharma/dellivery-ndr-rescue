@@ -75,7 +75,7 @@ def build(store, settings, include_demo: bool, now: datetime) -> dict:
     return {
         "contacted": contacted, "resolved": len(solved), "rescued": rescued,
         "rescued_percent": round(100 * rescued / contacted) if contacted else 0,
-        "people": round(10 * rescued / contacted) if contacted else 0,
+        "people": int(10 * rescued / contacted + 0.5) if contacted else 0,
         "median_minutes": round(median(solved)) if solved else None,
         "quick_percent": round(100 * quick / contacted) if contacted else None,
         "cost": dollars * settings.usd_to_inr / rescued if rescued else None,

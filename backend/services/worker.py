@@ -83,7 +83,7 @@ class Worker:
             waits.append(("live", self.settings.reminder_minutes))
         for source, minutes in waits:
             for row in self.store.query(
-                    "SELECT id FROM conversations WHERE status='open' AND source=? AND last_out_at < ? "
+                    "SELECT id FROM conversations WHERE (status='open' OR (status='resolved' AND booked_at IS NULL)) AND source=? AND last_out_at < ? "
                     "AND (last_in_at IS NULL OR last_in_at <= last_out_at)", source, self._ago(minutes)):
                 self.agent.remind(row["id"])
 

@@ -35,10 +35,11 @@ def _pick(text: str, mentions: list):
 
 
 def find_day(text: str, today: date) -> date | None:
-    m = IN_DAYS.search(text)
-    if m:
-        n = m.group(1) or m.group(2)
-        return today + timedelta(days=int(n) if n.isdigit() else NUMBER_WORDS[n])
+    for pattern, size in ((IN_DAYS, 1), (IN_WEEKS, 7)):
+        m = pattern.search(text)
+        if m:
+            n = m.group(1) or m.group(2)
+            return today + timedelta(days=size * (int(n) if n.isdigit() else NUMBER_WORDS[n]))
     for m in DATE_FORMS.finditer(text):
         g = m.groupdict()
         day = int(next(g[k] for k in ("d1", "d2", "d3", "d4", "d5") if g[k]))
@@ -62,6 +63,10 @@ def find_slot(text: str) -> str | None:
     slot = _pick(text, _mentions(text, SLOT_WORDS))
     if slot:
         return slot
+    span = TIME_RANGE.search(text)
+    if span:                                              # "between 2 and 4": the start decides
+        hour = int(span.group(1) or span.group(2))
+        return "afternoon" if hour in (12, 1, 2, 3) else "evening" if hour < 8 else "morning"
     m = CLOCK.search(text)
     if m:
         hour, unit = int(m.group(1)), m.group(2)
@@ -77,8 +82,10 @@ def find_slot(text: str) -> str | None:
 
 def find_pincode(text: str, expecting: bool) -> str | None:
     """Digits the customer means as a pincode. May have the wrong length: caller checks."""
-    text = re.sub(r"(?<!\d)(?:\+?91[ -]?)?[6-9]\d{9}(?!\d)", " ", text)     # phone numbers
+    text = PIN_NOT.sub(" ", re.sub(r"(?<!\d)(?:\+?91[ -]?)?[6-9]\d{9}(?!\d)", " ", text))     # phone numbers
     bare, labelled = PIN_BARE.findall(text), PIN_LABELLED.search(text)
+    if len(set(bare)) > 1 and PIN_EITHER.search(text):
+        return None                                       # "400021 or 411021": ask which one
     if bare:
         return bare[-1].replace(" ", "")
     if labelled:
@@ -92,19 +99,30 @@ def find_pincode(text: str, expecting: bool) -> str | None:
     return None
 
 
+def _only_time(text: str) -> bool:
+    """True for a piece like "26 dec 5 baje ke baad", which is not part of an address."""
+    if not (CLOCK.search(text) or DATE_FORMS.search(text) or TIME_RANGE.search(text)):
+        return False
+    for pattern in (TIME_RANGE, CLOCK, DATE_FORMS, *(p for p, _ in SLOT_WORDS + DAY_WORDS), JUNK, TIME_FILLER):
+        text = pattern.sub(" ", text)
+    return not re.search(r"\w", text)
+
+
 def find_address(raw: str, pin: str | None, cities: tuple) -> tuple:
     """(line1, landmark, city) from free text, original spelling kept."""
-    text = unicodedata.normalize("NFC", raw.translate(DIGITS))
+    text = PIN_NOT.sub(" ", unicodedata.normalize("NFC", raw.translate(DIGITS)))
     if pin:
         spaced = " ?".join(pin)
         text = re.sub(rf"(?:{PIN_CUE}[^\d,]{{0,20}})?(?<!\d){spaced}(?!\d)(?: ?(?:hai|है))?", ", ", text, flags=re.I)
+    text = PIN_EITHER.sub(", ", text)
     text = re.sub(r"(?<!\d)(?:\+?91[ -]?)?[6-9]\d{9}(?!\d)", " ", text)
     text = re.sub(r"\b(no|h|st|rd|opp|apt|dr|flr|bldg)\.", r"\1 ", text, flags=re.I)
     text = re.sub(r"\s+(?=(?:near|opposite|opp|behind|landmark|next to|in front of|beside|close to)\b)", ", ", text, flags=re.I)
     lines, landmark, city = [], None, None
     for seg in re.split(r"[,.;:!?।\n]+", text):
         seg = TAIL.sub("", LEAD.sub("", re.sub(r"\s+", " ", seg).strip(" -"))).strip(" -")
-        if not seg:
+        seg = LEAD.sub("", TIME_LAST.sub("", TIME_FIRST.sub("", seg)).strip(" -"))
+        if not seg or _only_time(clean(seg)):
             continue
         if re.fullmatch("landmark|near|लैंडमार्क", clean(seg)):       # "Landmark: opposite the mall"
             continue
@@ -142,6 +160,7 @@ class Signals:
     refuse: bool = False
     want: bool = False
     yes: bool = False
+    unsure: bool = False             # "ok wait", "is it ok?"
     no: bool = False
     thanks: bool = False
     human: bool = False
@@ -217,7 +236,10 @@ def understand(raw: str, today: date, expecting: str | None = None) -> Signals:
     kept = NOT_CANCEL.search(rest)
     rest_refuse = NOT_CANCEL.sub(" ", rest)
     calm = NOT_REALLY_NO.sub(" ok ", rest)
-    s.day, s.slot = find_day(calm, today), find_slot(calm)
+    when = re.sub(r"^(?:no|nope)(?= )", ",", calm)        # "no saturday evening" corrects us, it does not rule out Saturday
+    s.day, s.slot = find_day(when, today), find_slot(when)
+    if s.slot and not s.day:                              # "kal shaam nahi, subah" still means kal
+        s.day = find_day(NOT_THAT_SLOT.sub(" ", when), today)
     s.back = bool(BACK.search(rest_refuse))
     asks = "?" in text and len(text.split()) > 3
     if s.day and not s.slot and (OFF_TOPIC.search(rest) or (asks and not WANT.search(rest))):
@@ -233,6 +255,12 @@ def understand(raw: str, today: date, expecting: str | None = None) -> Signals:
     if lead and len(lead["rest"].split()) >= 3 and re.match(r"[^ ]*[,.!]", calm) \
             and not re.search(r"\bbut\b|lekin|wrong|galat|गलत|தவறு", calm):
         calm = "ok"
-    s.no = bool(NO.search(calm))
-    s.yes = bool(YES.search(calm) or EMOJI_YES.search(raw)) and not s.no
+    s.no = bool(NO.search(calm) or (EMOJI_NO.search(raw) and not EMOJI_YES.search(raw)))
+    agrees = bool(YES.search(calm) or EMOJI_YES.search(raw))
+    other = calm
+    for pattern in (YES, THANKS, WANT, POLITE):
+        other = pattern.sub(" ", other)
+    rambling = agrees and len(re.findall(r"[^\s,.!]+", other)) > 3
+    s.unsure = bool(HEDGE.search(text) or rambling or (agrees and EMOJI_NO.search(raw)) or ((agrees or s.refuse) and "?" in text))
+    s.yes = agrees and not s.no and not s.unsure
     return s

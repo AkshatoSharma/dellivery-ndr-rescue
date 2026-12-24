@@ -34,11 +34,12 @@ def rx(*words: str) -> re.Pattern:
 
 OPT_OUT = rx(
     r"unsubscribe", r"opt[ -]?out", r"no more (?:messages|msgs|texts)",
-    r"stop (?:sending|messaging|texting|contacting|calling|whatsapping|messages|msgs|"
+    r"stop (?:sending|messaging|msgi?n?g?|texting|contacting|calling|whatsapping|messages|msgs|"
     r"(?:these|this|the|your|all) (?:messages?|msgs?|texts?|spam))",
     r"(?:don't|dont|do not|never) (?:message|msg|text|contact|whatsapp)(?: me)?",
     r"(?:don't|dont|do not) send (?:me )?(?:any |more |any more )?(?:messages?|msgs?|texts?)",
     r"(?:don't|dont|do not) want (?:these|your|any|more|any more) (?:messages|msgs|texts)",
+    r"band kar\w*(?: do| dijiye)? (?:ye |yeh |apne |aapke |sab |sare )*(?:message|msg|sms)s?", r"बंद कर[^ ]* (?:ये |यह |अपने )*(?:मैसेज|मेसेज|संदेश)",
     r"remove (?:me|my number)", r"stop bhej~", r"(?:message|msg|sms)s? (?:bhejna |karna )?(?:band|bandh)",
     r"(?:message|msg|sms)s? (?:mat|na) (?:bhej|kar)~", r"(?:bhejna|bhejne) (?:band|bandh)",
     r"(?:मैसेज|मेसेज|संदेश)[^.।!?]{0,15}(?:बंद|मत|न भेज)~", r"भेजना बंद", r"स्टॉप",
@@ -95,7 +96,14 @@ YES = rx(
     "fine", "perfect", "done", "go ahead", "haa?n", "haa", "ha", "ji", "sahi", "the+k", "thik",
     "bilkul", "zaroor", "kar do", "हाँ", "हां", "हा", "जी", "सही", "ठीक", "बिल्कुल", "कर दो", "ஆம", "சரி",
     "ஓகே", "aama~", "sari", "seri")
-EMOJI_YES = re.compile("[👍✅👌]")
+EMOJI_YES, EMOJI_NO = re.compile("[👍✅👌]"), re.compile("[👎❌]")
+HEDGE = rx(  # the customer has not decided yet, even if the message also has "ok" or "yes"
+    "wait", "hold on", "but", "maybe", "perhaps", "not sure", "let me", "think", "hmm+", "if", "need to (?:check|ask)",
+    "(?:will|to|i'll) (?:check|confirm|ask)", "(?:one|1|a|ek) (?:min|sec)~", "ruk(?:o|iye|na|ja|jao|jaiye)?", "lekin", "magar",
+    "shayad", "agar", "soch~", "poo?ch~", "check kar(?:ke|ta|ti|unga|ungi|na)", "रुक~", "लेकिन", "मगर", "शायद", "अगर", "सोच~", "पूछ~",
+    "பொறு", "இருங்க", "ஆனால்", "யோசி", "கேட்டு", "ஒரு நிமிட")
+POLITE = rx("please", "pls", "sir", "madam", "mam", "bhai", "bhaiya", "it", "it's", "is", "that", "that's", "thats", "this", "all", "hai",
+            "he", "h", "very", "good", "great", "main", "mai", "ghar", "home", "pe", "par", "at", "be", "will", "i'll", "rahung[ai]", "hoon", "hun", "book", "the", "i", "am", "हैं?", "है", "भाई", "प्लीज", "இது")
 NO = rx("no", "nope", "not", "nahin?", "nhi", "nai", "galat", "wrong", "incorrect", "नहीं", "नही", "गलत",
         "இல்லை", "இல்ல", "தவறு", "வேண்டாம்", "illai?", "vendam", "mat", "मत")
 NOT_REALLY_NO = rx("no (?:problem|issue|worries)s?", "koi (?:baat|dikkat|problem) nahin?",
@@ -105,8 +113,8 @@ WANT = rx(
     "want", "need it", "send (?:it|again)", "deliver~", "redeliver~", "come", "chah?iye", "chahie",
     "bhej~", "aa ?jao", "le (?:lunga|lungi|loonga)", "de do", "rakh (?:lo|lunga)", "चाहिए", "भेज~",
     "आ जा~", "ले लूं?गा", "ले लूँगा", "வேண்டும்", "வேணும்", "அனுப்பு", "வாருங்கள்", "வாங்க", "venum", "anupp?u~")
-HUMAN = rx("human", "agent", "real person", "customer care", "manager", "supervisor", "(?:talk|speak) to (?:someone|a person|you)", "call me",
-           "call (?:karo|kijiye|kar do)", "baat kar(?:ni|na|o|wa)~", "फोन कर~", "कॉल कर~", "बात कर~",
+HUMAN = rx("human", "agent", "real person", "customer care", "manager", "supervisor", "(?:talk|speak) to (?:someone|a person|you)", "call me(?! (?:on|at|before|when|once))",
+           "call (?:karo|kijiye|kar do)", "baat kar(?:ni|na|o|wa|a)~", "executive", "representative", "to a person", "फोन कर~", "कॉल कर~", "बात कर~",
            "அழைக்கவும்", "கால் பண்ண", "பேச வேண்டும்")
 INFO = rx("who (?:is this|are you)", "what[a-z' ]{0,12} (?:order|parcel|item|product)", "which (?:order|parcel|item|product)", "what (?:order|parcel|item|product|is this)",
           "how much", "kaun ?s[ai] (?:order|parcel|saman)", "kaun ho", "kya order", "kitn[ae] (?:paise|ka|rupa)~",
@@ -115,8 +123,9 @@ INFO = rx("who (?:is this|are you)", "what[a-z' ]{0,12} (?:order|parcel|item|pro
 OFF_TOPIC = rx("cricket", "match", "score", "weather", "movie", "news", "ipl", "recommend~", "joke", "mausam",
                "phone (?:batao|bata do|suggest)", "मैच", "मौसम", "क्रिकेट", "மேட்ச்", "வானிலை", "கிரிக்கெட்")
 BACK = rx("return", "waa?p[ai]s", "वापस", "திருப்ப", "seller")
-ADDRESS_OK = rx("address (?:is |to |on the (?:parcel|box|order) is )?(?:correct|right|fine|same)", "(?:address|pata) (?:toh? |bilkul )*(?:sahi|theek|thik|same)",
-                "same address", "पता (?:सही|ठीक|वही)", "முகவரி சரி")
+ADDRESS_OK = rx("address (?:is |to |on the (?:parcel|box|order) is )?(?:correct|right|fine|same)", "(?:address|pata) (?:toh? |hi |wala |wahi |bilkul )*(?:sahi|theek|thik|same)(?! (?:nahin?|nhi|nai|karo|kar do|karna))",
+                "same address", "wahi (?:address|pata)", "(?:use|keep) (?:the |my )?old address", "old address is (?:ok|okay|good)",
+                "पता (?:ही |तो |बिल्कुल )*(?:सही|ठीक|वही)(?! (?:नहीं|नही|कर))", "वही पता", "பழைய முகவரி(?:யே)? (?:சரி|போதும்)", "முகவரி சரி")
 ADDRESS_WORD = rx("address", "pata(?! nahi)", "पता(?! नहीं)", "முகவரி", "landmark", "pin ?code", "पिन ?कोड", "பின் ?கோடு")
 SKIP = rx("no landmark", "none", "nothing", "landmark (?:nahi|nhi)~", "koi (?:landmark )?nahi", "कोई नहीं", "लैंडमार्क नहीं",
           "எதுவும் இல்லை", "^(?:no|nahi|nahin|नहीं|இல்லை)$")
@@ -137,16 +146,20 @@ DAY_WORDS = [  # longest meaning first: "tomorrow" sits inside "day after tomorr
         "நாளை ?(?:க்கு )?மறு ?(?:நாள்|தினம்)", "நாளைக்கு மறுநாள்", "நாளன்னைக்கு", "மறுநாள்", "naalai ?marunaal~"), 2),
     (rx("narson?", "tarson?", "नरसों"), 3),
     (rx("next (?:week|month)", "after a week", "agle (?:hafte|mahine)", "अगले (?:हफ्ते|महीने)", "அடுத்த (?:வாரம்|மாதம்)"), 7),
-    (rx("tomorrow", "tomorow", "tommorow", "tommorrow", "tmrw", "tmr", "2moro", "kal", "कल", "நாளை", "நாளைக்கு",
+    (rx("tomorrow", "tomorow", "tommorow", "tommorrow", "tmrw", "tmr", "2moro", "tomm?or+ow", "tom(?= (?:morning|mrng|afternoon|evening|eve|evng|night))", "kal", "kl", "कल", "நாளை", "நாளைக்கு",
         "naalai~", "nalaik~"), 1),
     (rx("today", "tonight", "aaj", "आज", "இன்று", "இன்னிக்கு", "இன்னைக்கு", "innaik~"), 0),
 ]
 NUMBER_WORDS = {"ek": 1, "one": 1, "do": 2, "two": 2, "teen": 3, "three": 3, "एक": 1, "दो": 2, "तीन": 3,
-                "ஒரு": 1, "இரண்டு": 2, "ரெண்டு": 2, "மூன்று": 3}
-_N = r"(\d|" + "|".join(NUMBER_WORDS) + ")"
+                "chaar": 4, "char": 4, "four": 4, "paanch": 5, "panch": 5, "five": 5, "six": 6, "seven": 7, "das": 10, "ten": 10,
+                "चार": 4, "पांच": 5, "पाँच": 5, "दस": 10, "ஒரு": 1, "இரண்டு": 2, "ரெண்டு": 2, "மூன்று": 3}
+_N = r"(?<![\da-z])(\d{1,2}|" + "|".join(NUMBER_WORDS) + ")"
 IN_DAYS = re.compile(
     rf"(?:in|after) {_N} days?|{_N} (?:days? (?:later|after)|din (?:baad|bad|me|mein)|दिन (?:बाद|में)|"
     r"நாட்க(?:ள்|ளில்|ளுக்கு)|நாள் கழித்து)")
+IN_WEEKS = re.compile(
+    rf"(?:in|after) {_N} weeks?|{_N} (?:weeks? (?:later|after)|hafte? (?:baad|bad|me|mein)|हफ्ते (?:बाद|में)|"
+    r"வாரம் கழித்து|வாரங்கள் கழித்து)")
 WEEKDAYS = [rx("monday", "somwaa?r", "सोमवार", "திங்கள்", "திங்கட்"), rx("tuesday", "mangalwaa?r", "मंगलवार", "செவ்வாய்"),
             rx("wednesday", "budhwaa?r", "बुधवार", "புதன்"), rx("thursday", "guruwaa?r", "गुरुवार", "வியாழ"),
             rx("friday", "shukra?waa?r", "शुक्रवार", "வெள்ளி"), rx("saturday", "shaniwaa?r", "शनिवार", "சனி"),
@@ -157,16 +170,18 @@ _M = "|".join(MONTHS + list(MONTH_WORDS))
 DATE_FORMS = re.compile(
     rf"(?P<d1>\d{{1,2}})(?:st|nd|rd|th)?(?: of)? ?(?P<m1>{_M})[a-z]*|(?P<m2>{'|'.join(MONTHS)})[a-z]* (?P<d2>\d{{1,2}})(?!\d)|"
     r"(?<![\d/-])(?P<d3>\d{1,2})[/-](?P<m3>\d{1,2})(?![\d/-])|"
-    r"(?P<d4>\d{1,2}) ?(?:tareekh|tarikh|तारीख|ஆம் தேதி|ம் தேதி|தேதி)|"
+    r"(?<!\d)(?P<d4>\d{1,2}) ?(?:(?:ko|को)(?![a-z])|tareekh|tarikh|तारीख|ஆம் தேதி|ம் தேதி|தேதி)|"
     r"(?P<d5>\d{1,2})(?:st|nd|rd|th)(?![a-z]| (?:floor|cross|main|stage|street|phase|block|lane|road))")
 
 SLOT_WORDS = [
-    (rx("morning", "mrng", "subah?", "saver[ae]", "forenoon", "सुबह", "सवेरे", "காலை", "kaalai~"), "morning"),
-    (rx("afternoon", "noon", "do?u?pah?a?r", "dopehar", "lunch", "दोपहर", "மதிய", "பிற்பகல்", "madhiyam"), "afternoon"),
-    (rx("evening", "eve", "night", "nite", "tonight", "shaa?m", "raat", "शाम", "रात", "மாலை", "இரவு", "சாயங்கால", "maalai~"), "evening"),
+    (rx("morning", "mornin", "mrng", "mrning", "subah?", "saver[ae]", "forenoon", "सुबह", "सवेरे", "காலை", "kaalai~"), "morning"),
+    (rx("afternoon", "aftern?oon", "aftrnoon", "noon", "do?u?pah?a?r", "dopehar", "lunch", "दोपहर", "மதிய", "பிற்பகல்", "madhiyam"), "afternoon"),
+    (rx("evening", "evng", "evning", "evenin", "eve", "night", "nite", "tonight", "shaa?m", "raat", "शाम", "रात", "மாலை", "இரவு", "சாயங்கால", "maalai~"), "evening"),
 ]
+NOT_THAT_SLOT = re.compile("(?:" + "|".join(p.pattern for p, _ in SLOT_WORDS) + r")(?: ko)? (?:nahin?|nhi|nai|mat|not|no|नहीं|नही|வேண்டாம்)")
 ANYTIME = rx("any ?time", "whole day", "all day", "kabhi bhi", "कभी भी", "எப்போது வேண்டுமானாலும்", "எப்ப வேணாலும்")
 CLOCK = re.compile(r"(?<!\d)(\d{1,2})(?:[:.]\d{2})? ?(am|pm|baje|बजे|o'?clock|மணி)")
+TIME_RANGE = re.compile(r"between (\d{1,2}) ?(?:am|pm)? ?(?:and|to|-) ?\d{1,2}|(?<!\d)(\d{1,2}) ?(?:-|to|se) ?\d{1,2} ?(?:am|pm|baje|बजे)")
 BEFORE_NOON = re.compile(r"before (?:noon|lunch)|(?:dopahar|दोपहर) (?:se|से) (?:pehle|पहले)")
 GREETING = re.compile(r"good (?:morning|afternoon|evening|night)")
 
@@ -180,6 +195,8 @@ EITHER = rx("or", "ya", "या", "அல்லது")
 PIN_CUE = r"(?:pin ?code|pin|postal code|zip(?: ?code)?|पिन ?कोड|पिन|பின் ?கோடு|பின்கோட்)"
 PIN_LABELLED = re.compile(rf"{PIN_CUE}[^\d]{{0,20}}(\d[\d ]{{1,9}}\d)")
 PIN_BARE = re.compile(r"(?<![\d-])(\d{6}|\d{3} \d{3})(?![\d])")
+PIN_EITHER = re.compile(r"(?<!\d)\d{3} ?\d{3} ?(?:or|ya|/|या|அல்லது) ?\d{3} ?\d{3}(?!\d)", re.I)
+PIN_NOT = re.compile(r"(?<![a-z])not \d{6}(?!\d)|(?<!\d)\d{6} (?:nahin?|nhi|नहीं|नही)(?![a-z])", re.I)      # "400021 not 411021"
 PIN_LAST = re.compile(r"(?<![\d-])(\d{5}|\d{7})(?=[^\d]*$)")
 ADDRESS_CUE = rx(
     "flat", "house", "plot", "door", "h ?no", "room", "building", "bldg", "apartments?", "apt", "sector", "street", "st",
@@ -198,9 +215,20 @@ LEAD = re.compile(
     r"सही|नया|पूरा|मेरा|पता|है|यह|சரியான|புதிய|என்|முகவரி|முழு)[ :=-]+)+", re.I)
 TAIL = re.compile(r"(?:\s+(?:hai|h|है|please|pls|ok|only))+$", re.I)
 JUNK = rx(
-    "wrong", "galat", "missing", "incomplete", "incorrect", "गलत", "அ?தவறு", "sorry", "deliver~", "send", "bhej~", "please",
+    "wrong", "galat", "missing", "incomplete", "incorrect", "गलत", "அ?தவறு", "sorry", "deliver~", "send", "call me", "bhej~", "please",
     "update", "change~", "thanks?", "hai", "tha", "है", "था", "i", "you", "mein", "kal", "tomorrow", "today", "मे", "भेज~",
     "மன்னிக்கவும்", "அனுப்பு", "yes", "haan", "no", "nahi", "address", "the", "it", "phone", "mobile", "number", "பின்கோடு", "माफ~", "ஆம்", "is")
+
+# A time written next to an address: "tomorrow evening to Flat 3". Weekdays need a slot or "ko": "Sunday Market Road" is a place.
+_SOON = r"(?:day after tomorrow|tomorrow|tomorow|tmrw|today|kal|parso|aaj|कल|परसों|आज|நாளை மறுநாள்|நாளை|இன்று)"
+_WEEKDAY = r"(?:(?:mon|tues|wednes|thurs|fri|satur|sun)day|(?:som|mangal|budh|guru|shukr|shani|ravi)waa?r)"
+_PART = r"(?:morning|afternoon|evening|night|subah|dopahar|shaa?m|raat|सुबह|दोपहर|शाम|காலை|மதியம்|மாலை)"
+_LINK = r"(?:ko|to|at|in the|mein|tak|को)"
+_TIME = rf"(?:{_SOON}(?: {_LINK})? {_PART}(?: {_LINK})?|{_SOON}(?: {_LINK}|(?= \d| (?:flat|house|h no|plot|room|door|shop)\b|$))|{_WEEKDAY}(?: {_LINK})? {_PART}(?: {_LINK})?|(?:{_WEEKDAY}|{_PART}) {_LINK})"
+TIME_FIRST = re.compile(rf"^(?:(?:on|by) )?{_TIME}(?= |$)", re.I)
+TIME_LAST = re.compile(rf"(?: (?:pe|par|on|by))? (?:{_SOON}(?: {_LINK})?(?: {_PART})?|{_WEEKDAY}(?: {_LINK})? {_PART})(?: {_LINK})?$", re.I)
+TIME_FILLER = rx("ko", "to", "at", "on", "in", "the", "after", "before", "by", "around", "between", "and", "se", "ke", "baad", "pehle", "tak",
+                 "come", "aana", "aao", "do", "dena", "pe", "par", "को", "के", "बाद", "पहले")
 
 CITY_NAMES = {"मुंबई": "Mumbai", "दिल्ली": "Delhi", "पुणे": "Pune", "लखनऊ": "Lucknow", "पटना": "Patna", "जयपुर": "Jaipur",
               "சென்னை": "Chennai", "கோயம்புத்தூர்": "Coimbatore", "கோவை": "Coimbatore"}

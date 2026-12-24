@@ -99,7 +99,8 @@ class Agent:
         with self.lock(self.store.conversation(cid)["awb"]):
             chat = self.load(cid)
             st = chat.st
-            if st["status"] != "open" or st["awaiting"] == "writing":
+            waiting = st["status"] == "open" or (st["status"] == "resolved" and not st["booked"])
+            if not waiting or st["awaiting"] == "writing":
                 return []
             if st["reminded"]:
                 self._to_desk(chat, "No reply after one reminder")
@@ -176,6 +177,8 @@ class Agent:
                 return [first[0] + " " + say("redeliver_or_return", lang)]
 
         if st["awaiting"] == "confirm_rto":
+            if s.unsure and not (s.no or s.want or s.day or s.slot or s.prepaid or s.line1 or s.pincode):
+                return first + [say("take_time", lang)]
             if (s.yes and not s.want) or s.refuse:
                 st["plan"] = {"rto": "Customer refused, confirmed on chat"}
                 return first + self._confirmed(chat)
@@ -195,6 +198,8 @@ class Agent:
                 return first + [question(st, lang)]
             if s.yes:
                 return first + self._confirmed(chat)
+            if s.unsure and not s.info:
+                return first + [say("take_time", lang)]
             if s.no:
                 st["awaiting"] = "address" if "address" in st["plan"] else "when"
                 return first + [say("what_change", lang)]
@@ -210,7 +215,7 @@ class Agent:
         if (st["awaiting"] == "prepaid" and s.no) or (st["awaiting"] == "choice" and s.want):
             st["awaiting"], st["confused"] = "when", 0
             return first + [say("ask_when", lang)]
-        if s.yes or s.want or s.address_word:
+        if s.yes or s.want or s.address_word or s.unsure:
             if s.address_word and not s.address_ok:
                 st["awaiting"] = "address"
             st["confused"] = 0
@@ -224,7 +229,7 @@ class Agent:
         given = {k: getattr(s, k) for k in ("line1", "landmark", "pincode", "city") if getattr(s, k)}
         wants_landmark = st["awaiting"] == "landmark" or (
             st["awaiting"] == "confirm" and "address" in plan and "landmark" not in plan["address"])
-        silent = not (given or s.day or s.slot or s.prepaid or s.yes or s.no or s.skip or s.info or s.thanks or s.want)
+        silent = not (given or s.day or s.slot or s.prepaid or s.yes or s.no or s.unsure or s.skip or s.info or s.thanks or s.want)
         if wants_landmark and silent and "?" not in text and len(text.split()) <= 5:
             given = {"landmark": text.strip(" .!")}
         if st["awaiting"] == "landmark" and not given and (s.skip or s.no):
@@ -319,7 +324,9 @@ class Agent:
         st.update(awaiting=None, plan={})
         if silent:
             return []
-        st["status"] = "returned" if returning else "resolved"
+        if st["status"] == "ops" and st["desk"] and by == "customer" and not returning:
+            return [" ".join(texts)]                    # the desk took over while we were saving: the chat stays theirs
+        st.update(status="returned" if returning else "resolved", desk=None)
         if not returning and not st["booked"]:          # a new address or payment does not book a delivery
             st["awaiting"] = "when"
             texts.append(say("ask_when", lang))

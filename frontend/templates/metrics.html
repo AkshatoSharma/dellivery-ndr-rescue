@@ -5,7 +5,7 @@
 <main class="page">
   <header class="row between"><div><h1>Last 7 days</h1><p class="muted">{{ "Live customers only." if live else "Live customers and demo chats." }} Automated tests are never counted.</p></div><a class="btn" href="/metrics{{ '' if live else '?live=1' }}">{{ "Include demo chats" if live else "Live customers only" }}</a></header>
   {% if not m.contacted %}<section class="card"><h2>No chats yet</h2><p class="muted">Numbers appear here after the first customer is contacted.</p></section>{% else %}
-  <section class="hero"><div style="flex: 1 1 360px"><h2>{{ m.people }} of every 10 customers we reach book a new delivery</h2><p>That could save brands ₹{{ "{:,}".format(m.saved_low) }} to ₹{{ "{:,}".format(m.saved_high) }} in return costs, if those parcels are delivered.</p></div>
+  <section class="hero"><div style="flex: 1 1 360px"><h2>{{ m.rescued }} of {{ m.contacted }} customers we reached booked a new delivery</h2><p>That could save brands ₹{{ "{:,}".format(m.saved_low) }} to ₹{{ "{:,}".format(m.saved_high) }} in return costs, if those parcels are delivered.</p></div>
     <div class="people" aria-hidden="true">{% for i in range(10) %}<svg viewBox="0 0 34 46"{% if i < m.people %} class="on"{% endif %}><circle cx="17" cy="10" r="8.500"/><path d="M3 45V32a11 11 0 0 1 11-11h6a11 11 0 0 1 11 11v13z"/></svg>{% endfor %}</div></section>
   <section class="card goals">
     <div><span class="muted">Contacted</span><div class="big">{{ m.contacted }}</div><span class="small muted">{{ m.resolved }} resolved</span></div>

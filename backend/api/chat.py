@@ -25,6 +25,12 @@ def is_verified(request: Request, chat: dict) -> bool:
     return request.app.state.auth.subject(request.cookies.get("chat")) == f"chat:{chat['id']}" or bool(current_user(request))
 
 
+def can_write(request: Request, chat: dict) -> bool:
+    """Staff may read every chat, but only play the customer in demo chats."""
+    is_customer = request.app.state.auth.subject(request.cookies.get("chat")) == f"chat:{chat['id']}"
+    return is_customer or (chat["source"] == "demo" and bool(current_user(request)))
+
+
 def open_chat(request: Request, chat: Annotated[dict, Depends(find_chat)]) -> dict:
     if not is_verified(request, chat):
         raise HTTPException(403, "Please confirm your phone number first")
@@ -34,7 +40,7 @@ def open_chat(request: Request, chat: Annotated[dict, Depends(find_chat)]) -> di
 @router.get("")
 def show(request: Request, token: str, chat: Annotated[dict, Depends(find_chat)], wrong: int = 0):
     name = "chat.html" if is_verified(request, chat) else "verify.html"
-    return page(request, name, token=token, facts=chat["state"]["facts"], wrong=wrong)
+    return page(request, name, token=token, facts=chat["state"]["facts"], wrong=wrong, can_write=can_write(request, chat))
 
 
 @router.post("/verify")
@@ -50,11 +56,14 @@ def verify(request: Request, token: str, chat: Annotated[dict, Depends(find_chat
 
 @router.get("/messages")
 def messages(request: Request, chat: Annotated[dict, Depends(open_chat)], after: int = 0):
-    return _view(request, chat["id"], after)
+    view = _view(request, chat["id"], after)
+    return view if can_write(request, chat) else {**view, "buttons": []}
 
 
 @router.post("/messages")
 def send(request: Request, chat: Annotated[dict, Depends(open_chat)], text: Annotated[str, Form(max_length=1000)], after: Annotated[int, Form()] = 0):
+    if not can_write(request, chat):
+        raise HTTPException(403, "Only the customer can write here. Reply from the inbox.")
     limit(request, "chat", chat["id"])
     if text.strip():
         request.app.state.agent.reply(chat["id"], text.strip())

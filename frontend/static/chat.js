@@ -1,5 +1,5 @@
 const log = document.getElementById("log"), form = document.getElementById("composer");
-const box = document.getElementById("text"), replies = document.getElementById("replies"), send = form.querySelector("button");
+const box = document.getElementById("text"), replies = document.getElementById("replies"), send = form?.querySelector("button");
 const url = document.body.dataset.url;
 let last = 0, busy = false;
 
@@ -75,6 +75,6 @@ async function refresh() {
   if (data.messages.length || !replies.children.length) show(data);
 }
 
-form.addEventListener("submit", (event) => { event.preventDefault(); submit(box.value); });
+form?.addEventListener("submit", (event) => { event.preventDefault(); submit(box.value); });
 refresh();
 setInterval(refresh, 2500);

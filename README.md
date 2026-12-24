@@ -65,11 +65,12 @@ python -m scripts.live_eval         # full chats through the hooks on the real s
 
 | Test | Result |
 |---|---|
-| `pytest` | 168 passed |
+| `pytest` | 288 passed |
 | Sample conversations | 300/300 |
 | Hard conversations, first run | 98/109 |
 | Hard conversations, after fixes | 109/109 |
-| `live_check`, `live_eval` | [add results] |
+| `live_check` on the real sandbox | 7/7 |
+| `live_eval` on the real sandbox | 9/9 |
 
 The rules were developed with the 300 samples in view, so the first hard run is the fairest score.
 
