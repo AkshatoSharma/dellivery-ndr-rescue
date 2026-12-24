@@ -1,0 +1,413 @@
+"""The conversation agent: decides what to ask, and writes only after the customer confirms.
+
+status:   open | resolved | returned | closed | opted_out | ops
+awaiting: when | address | landmark | pincode | prepaid | choice | confirm | confirm_rto | writing
+"""
+import hashlib
+import re
+import threading
+from collections import defaultdict
+from dataclasses import dataclass
+from datetime import date
+
+from backend.db.store import DEFAULT_BRAND
+from backend.services.language.parser import Signals, understand
+from backend.services.language.replies import say
+from backend.services.masking import looks_like_address, mask
+from backend.services.merge import merge
+from backend.services.planning import PIN_CITY, fit_date, ist_now, plan_actions, question
+from backend.services.tms import TMSClient, TMSUnavailable
+from backend.services.writer import WAITING, PlanFailed, PlanWriter
+
+MAX_CONFUSED = 3
+REPLY_SECONDS = 20
+FIRST_QUESTION = {"CUSTOMER_NOT_REACHABLE": "when", "FUTURE_DELIVERY_REQUESTED": "when",
+                  "ADDRESS_ISSUE": "address", "COD_NOT_READY": "prepaid", "CUSTOMER_REFUSED": "choice"}
+SHIPMENT_STATUS = {"open": "talking", "returned": "returned", "closed": "closed", "opted_out": "opted_out"}
+
+
+@dataclass
+class Chat:
+    cid: str
+    awb: str
+    source: str
+    st: dict
+    tms: TMSClient
+
+
+class Agent:
+    def __init__(self, store, tms_for, reader=None, now=ist_now, opt_out_scope: str = "awb"):
+        self.store, self.tms_for, self.reader, self.now = store, tms_for, reader, now
+        self.opt_out_scope = opt_out_scope
+        self.writer = PlanWriter(store)
+        self._locks: dict[str, threading.RLock] = defaultdict(threading.RLock)
+
+    def lock(self, awb: str) -> threading.RLock:
+        return self._locks[awb]
+
+    def load(self, cid: str) -> Chat:
+        row = self.store.conversation(cid)
+        return Chat(cid, row["awb"], row["source"], row["state"], self.tms_for(row["tms_key"]))
+
+    # ---- entry points
+
+    def start(self, tms_key: str, awb: str, source: str = "live", greet: bool = True) -> tuple[str, list[str]] | None:
+        tms = self.tms_for(tms_key)
+        with self.lock(awb):
+            ndr = tms.get_ndr(awb)
+            if ndr is None:
+                return None
+            ship = tms.get_shipment(awb)
+            self.store.add_shipment(ndr, source)
+            lang, reason = ndr["customer"].get("preferred_language"), ndr["reason_code"]
+            brand = self._brand(ndr["brand"], source)
+            known = lang in brand["languages"]
+            silent = ship["opted_out"] or self.store.is_opted_out(self._scope(awb, tms_key, ndr["customer"].get("phone")))
+            st = {"status": "opted_out" if silent else "open", "reason": reason,
+                  "lang": lang if known else brand["languages"][0], "lang_known": known,
+                  "awaiting": FIRST_QUESTION.get(reason, "when"), "plan": {}, "decision": 0, "confused": 0,
+                  "reminded": False, "asked_address": False, "booked": None, "note": "", "desk": None,
+                  "address": ship["address"],
+                  "facts": {"name": (ndr["customer"].get("name") or "").split(" ")[0], "brand": ndr["brand"],
+                            "item": (ndr.get("items") or [{"name": "parcel"}])[0]["name"], "amount": ndr["cod_amount"]}}
+            cid = self.store.create_conversation(awb, tms_key, source, st)
+            chat = Chat(cid, awb, source, st, tms)
+            self.store.add_event(awb, cid, "chat_started", reason=reason)
+            if silent or not greet:
+                self._save(chat)
+                return cid, []
+            key = "open_" + (reason if reason in FIRST_QUESTION else "CUSTOMER_NOT_REACHABLE")
+            texts = [say(key, x, hello=say("hello_" + brand["tone"], x, **st["facts"]), **st["facts"]) + " "
+                     + say("stop_hint", x) for x in self._greeting_languages(st, brand)]
+            return cid, self._send(chat, ["\n\n".join(texts)])
+
+    def reply(self, cid: str, text: str) -> list[str]:
+        """Handle one customer message and return the agent's answers."""
+        with self.lock(self.store.conversation(cid)["awb"]):
+            chat = self.load(cid)
+            st = chat.st
+            self.store.add_message(cid, "customer", text)
+            self.store.stamp(cid, "last_in_at")
+            if st["status"] == "opted_out":
+                return []
+            signals = self._read(chat, text)
+            with chat.tms.time_limit(REPLY_SECONDS):
+                return self._send(chat, self._decide(chat, signals, text))
+
+    def remind(self, cid: str) -> list[str]:
+        """For a silent customer: one reminder, then the desk."""
+        with self.lock(self.store.conversation(cid)["awb"]):
+            chat = self.load(cid)
+            st = chat.st
+            if st["status"] != "open" or st["awaiting"] == "writing":
+                return []
+            if st["reminded"]:
+                self._to_desk(chat, "No reply after one reminder")
+                return self._send(chat, [])
+            st["reminded"] = True
+            brand = self._brand(st["facts"]["brand"], chat.source)
+            self.store.add_event(chat.awb, cid, "reminder_sent")
+            return self._send(chat, ["\n\n".join(say("reminder", x, **st["facts"]) + " " + question(st, x)
+                                                 for x in self._greeting_languages(st, brand))])
+
+    def resume(self, cid: str) -> list[str]:
+        """Retry a confirmed write that the TMS did not accept in time."""
+        with self.lock(self.store.conversation(cid)["awb"]):
+            chat = self.load(cid)
+            if chat.st["awaiting"] != "writing":
+                return []
+            return self._send(chat, self._run_plan(chat, retry=True))
+
+    # ---- understanding
+
+    def _read(self, chat: Chat, text: str) -> Signals:
+        st = chat.st
+        expecting = st["awaiting"] if st["awaiting"] in ("address", "landmark", "pincode") else None
+        if st["awaiting"] == "confirm" and "address" in st["plan"]:
+            expecting = "address"
+        s = understand(text, self.now().date(), expecting)
+        rules, meaning = s.trace(), None
+        if self.reader and self.reader.enabled and st["status"] != "ops" and self._needs_llm(s, text, expecting):
+            meaning = self.reader.classify(chat.cid, mask(text, st["facts"]["name"]), st["awaiting"] or "nothing")
+        note = merge(s, meaning)
+        self.store.add_event(chat.awb, chat.cid, "understood", rules=rules, llm=meaning.intent if meaning else None, note=note)
+        languages = self._brand(st["facts"]["brand"], chat.source)["languages"]
+        if s.lang in languages:
+            st["lang"], st["lang_known"] = s.lang, True
+        return s
+
+    @staticmethod
+    def _needs_llm(s: Signals, text: str, expecting: str | None) -> bool:
+        if s.opt_out or expecting or s.pincode or s.line1 or s.landmark or looks_like_address(text):
+            return False
+        return not ((s.yes or s.no or s.thanks) and len(text.split()) <= 3)
+
+    # ---- deciding
+
+    def _decide(self, chat: Chat, s: Signals, text: str) -> list[str]:
+        st, lang = chat.st, chat.st["lang"]
+        if s.opt_out:
+            return self._opt_out(chat)
+        if st["status"] == "ops":
+            return []
+        if st["awaiting"] == "writing":
+            return self._run_plan(chat)
+        if st["status"] == "returned":
+            return [say("welcome", lang)] if s.thanks or s.yes else self._to_desk(chat, "Wrote again after the return was confirmed")
+        if s.conflict:
+            st.update(status="open", awaiting="choice", plan={})
+            return [question(st, lang)]
+
+        useful = s.day or s.slot or s.pincode or s.line1 or s.landmark or s.prepaid or s.refuse
+        if s.abuse and not useful and not s.yes and not s.discount:
+            st.update(status="closed", awaiting=None, plan={}, note="Closed politely")
+            return [say("close", lang)]
+        if s.human or s.already_paid:
+            return self._to_desk(chat, "Asked for a person" if s.human else "Says already paid")
+
+        first = []
+        if s.discount:
+            first = [say("no_promise", lang)]
+            s.yes = s.prepaid = False                   # "yes, if you give 10% off" is not a yes
+            if not (s.day or s.slot or s.refuse):
+                if st["awaiting"] == "confirm":
+                    return [first[0] + " " + question(st, lang)]
+                st.update(status="open", awaiting="choice", plan={})
+                return [first[0] + " " + say("redeliver_or_return", lang)]
+
+        if st["awaiting"] == "confirm_rto":
+            if (s.yes and not s.want) or s.refuse:
+                st["plan"] = {"rto": "Customer refused, confirmed on chat"}
+                return first + self._confirmed(chat)
+            if not (s.no or s.want or s.day or s.slot or s.prepaid or s.line1 or s.pincode):
+                return first + self._unclear(chat, s)
+            st["awaiting"] = "when"
+        elif s.refuse or (st["awaiting"] == "choice" and (s.back or s.no) and not s.want):
+            if "rto" not in self._brand(st["facts"]["brand"], chat.source)["actions"]:
+                return first + self._to_desk(chat, "Wants a return, which this brand handles itself")
+            st.update(status="open", awaiting="confirm_rto", plan={})
+            return first + [say("confirm_rto", lang)]
+
+        changed = self._collect(st, s, text)
+        if st["awaiting"] == "confirm" and not changed:
+            if s.skip and "address" in st["plan"]:
+                st["plan"]["address"]["landmark"] = ""
+                return first + [question(st, lang)]
+            if s.yes:
+                return first + self._confirmed(chat)
+            if s.no:
+                st["awaiting"] = "address" if "address" in st["plan"] else "when"
+                return first + [say("what_change", lang)]
+            return first + self._unclear(chat, s)
+        if changed:
+            st["status"], st["confused"] = "open", 0
+            return first + self._next_step(chat)
+        if st["status"] in ("resolved", "closed"):
+            if s.thanks or s.yes:
+                return [say("welcome", lang)]
+            if st["status"] == "closed":
+                return self._to_desk(chat, "Wrote again after closing")
+        if (st["awaiting"] == "prepaid" and s.no) or (st["awaiting"] == "choice" and s.want):
+            st["awaiting"], st["confused"] = "when", 0
+            return first + [say("ask_when", lang)]
+        if s.yes or s.want or s.address_word:
+            if s.address_word and not s.address_ok:
+                st["awaiting"] = "address"
+            st["confused"] = 0
+            return first + [question(st, lang)]
+        return first + self._unclear(chat, s)
+
+    @staticmethod
+    def _collect(st: dict, s: Signals, text: str) -> bool:
+        """Copy new details into the plan. True if something changed."""
+        plan, before = st["plan"], repr(st["plan"])
+        given = {k: getattr(s, k) for k in ("line1", "landmark", "pincode", "city") if getattr(s, k)}
+        wants_landmark = st["awaiting"] == "landmark" or (
+            st["awaiting"] == "confirm" and "address" in plan and "landmark" not in plan["address"])
+        silent = not (given or s.day or s.slot or s.prepaid or s.yes or s.no or s.skip or s.info or s.thanks or s.want)
+        if wants_landmark and silent and "?" not in text and len(text.split()) <= 5:
+            given = {"landmark": text.strip(" .!")}
+        if st["awaiting"] == "landmark" and not given and (s.skip or s.no):
+            given = {"landmark": ""}
+        if given:
+            address = plan.setdefault("address", {})
+            address.update(given)
+            if "line1" in given:
+                address.pop("on_file", None)
+        if s.prepaid or (st["awaiting"] == "prepaid" and s.yes and not (s.day or s.slot)):
+            plan["prepaid"] = True
+        if s.day:
+            plan["day"] = s.day.isoformat()
+        if s.slot:
+            plan["slot"] = s.slot
+        if st["booked"] and ("day" in plan) != ("slot" in plan):      # "change it to morning" keeps the day
+            plan.setdefault("day", st["booked"]["day"])
+            plan.setdefault("slot", st["booked"]["slot"])
+        address_is_fine = s.address_ok and st["reason"] == "ADDRESS_ISSUE" and not given
+        if address_is_fine:
+            st["asked_address"] = True
+            if not plan:
+                st["awaiting"] = "when"
+        return repr(plan) != before or bool(address_is_fine and plan and st["awaiting"] != "confirm")
+
+    def _next_step(self, chat: Chat) -> list[str]:
+        """Ask for the first missing detail, or ask the customer to confirm the whole plan."""
+        st, plan, lang = chat.st, chat.st["plan"], chat.st["lang"]
+        allowed = self._brand(st["facts"]["brand"], chat.source)["actions"]
+        wanted = [("address", "address"), ("prepaid", "prepaid"), ("day", "reattempt"), ("slot", "reattempt")]
+        if any(key in plan and action not in allowed for key, action in wanted):
+            return self._to_desk(chat, "Asked for something this brand does not allow on chat")
+
+        address = plan.get("address")
+        if address is None and st["reason"] == "ADDRESS_ISSUE" and not st["asked_address"]:
+            st["asked_address"], st["awaiting"] = True, "address"     # a new slot alone would fail again
+            return [say("ask_address", lang)]
+        if address is not None:
+            st["asked_address"] = True
+            problem = self._check_pincode(chat, address)
+            if problem:
+                st["awaiting"] = "pincode"
+                return [problem]
+            if "line1" not in address:
+                address.update(line1=st["address"]["line1"], on_file=True)
+            address.setdefault("city", PIN_CITY.get(address["pincode"][:3], st["address"]["city"]))
+
+        note = None
+        if "day" in plan:
+            day, note = fit_date(date.fromisoformat(plan["day"]), plan.get("slot", "evening"), self.now())
+            plan["day"] = day.isoformat()
+        st["awaiting"] = "when" if ("day" in plan) != ("slot" in plan) else "confirm"
+        return [" ".join(([say(note, lang)] if note else []) + [question(st, lang)])]
+
+    @staticmethod
+    def _check_pincode(chat: Chat, address: dict) -> str | None:
+        pin, lang = address.get("pincode"), chat.st["lang"]
+        if not pin:
+            return say("ask_pincode", lang)
+        if pin == chat.st.get("pin_ok"):
+            return None
+        valid = re.fullmatch(r"[1-9]\d{5}", pin) is not None
+        try:
+            served = valid and chat.tms.is_serviceable(pin)
+        except TMSUnavailable:
+            served = True                               # the address write checks it again
+        if served:
+            chat.st["pin_ok"] = pin
+            return None
+        del address["pincode"]
+        return say("unserved_pincode" if valid else "bad_pincode", lang, pin=pin)
+
+    # ---- acting
+
+    def _confirmed(self, chat: Chat) -> list[str]:
+        chat.st["decision"] += 1
+        self.store.add_event(chat.awb, chat.cid, "confirmed", actions=plan_actions(chat.st["plan"]))
+        return self._run_plan(chat)
+
+    def _run_plan(self, chat: Chat, by: str = "customer", retry: bool = False) -> list[str]:
+        st, lang = chat.st, chat.st["lang"]
+        silent, returning = st["status"] == "opted_out", "rto" in st["plan"]
+        st["awaiting"] = "writing"
+        try:
+            result, texts = self.writer.run(chat.tms, chat.cid, chat.awb, st, by)
+        except PlanFailed as failure:
+            return self._failed(chat, failure, by, silent)
+        if result == WAITING:
+            if silent:
+                return []
+            return [" ".join(texts + ([] if retry else [say("saving", lang)]))]
+        st.update(awaiting=None, plan={})
+        if silent:
+            return []
+        st["status"] = "returned" if returning else "resolved"
+        if not returning and not st["booked"]:          # a new address or payment does not book a delivery
+            st["awaiting"] = "when"
+            texts.append(say("ask_when", lang))
+        return [" ".join(texts)]
+
+    def _failed(self, chat: Chat, failure: PlanFailed, by: str, silent: bool) -> list[str]:
+        st, plan, lang = chat.st, chat.st["plan"], chat.st["lang"]
+        if silent:
+            for key in ("address", "prepaid", "day", "slot", "rto") if failure.action != "opt_out" else plan.copy():
+                plan.pop(key, None)
+            if plan:
+                return self._run_plan(chat)
+            st["awaiting"] = None
+            return []
+        if failure.code == "OPTED_OUT":
+            st.update(status="opted_out", awaiting=None, plan={})
+            return []
+        if by == "customer" and failure.action == "address" and failure.code == "NOT_SERVICEABLE":
+            pin = plan["address"].pop("pincode")
+            st.update(awaiting="pincode", pin_ok=None)
+            return [say("unserved_pincode", lang, pin=pin)]
+        if by == "customer" and failure.code in ("BAD_DATE", "SUNDAY"):
+            return self._next_step(chat)
+        return self._to_desk(chat, f"Could not save to the TMS ({failure.code})")
+
+    def _opt_out(self, chat: Chat) -> list[str]:
+        st, lang = chat.st, chat.st["lang"]
+        unfinished = st["plan"] if st["awaiting"] == "writing" else {}
+        if not unfinished:
+            st["decision"] += 1
+        st.update(status="opted_out", awaiting="writing", plan={**unfinished, "opt_out": True}, note="Said STOP")
+        phone = (self.store.shipment(chat.awb) or {}).get("phone")
+        self.store.add_opt_out(self._scope(chat.awb, self.store.conversation(chat.cid)["tms_key"], phone))
+        self.store.save_state(chat.cid, st)             # we are silent from here, even if the TMS is down
+        self._run_plan(chat)
+        return [say("opted_out", lang)]
+
+    def _to_desk(self, chat: Chat, why: str) -> list[str]:
+        chat.st.update(status="ops", awaiting=None, note=why)
+        self.store.add_event(chat.awb, chat.cid, "handed_to_desk", why=why)
+        return [say("handoff", chat.st["lang"])]
+
+    def _unclear(self, chat: Chat, s: Signals) -> list[str]:
+        st = chat.st
+        st["confused"] += 1
+        if st["confused"] >= MAX_CONFUSED:
+            return self._to_desk(chat, "Could not understand the customer")
+        return [say("info" if s.info else "redirect", st["lang"], **st["facts"]) + " " + question(st, st["lang"])]
+
+    # ---- helpers
+
+    def _brand(self, name: str, source: str) -> dict:
+        return DEFAULT_BRAND if source == "eval" else self.store.brand(name)
+
+    def _scope(self, awb: str, tms_key: str, phone: str | None) -> str:
+        if self.opt_out_scope == "phone" and phone:
+            return "phone:" + hashlib.sha256(f"{tms_key}:{phone}".encode()).hexdigest()
+        return "awb:" + awb
+
+    @staticmethod
+    def _greeting_languages(st: dict, brand: dict) -> list[str]:
+        if st["lang_known"]:
+            return [st["lang"]]
+        return [x for x in ("en", "hinglish") if x in brand["languages"]] or [st["lang"]]
+
+    def _send(self, chat: Chat, texts: list[str]) -> list[str]:
+        texts = [t for t in texts if t]
+        for t in texts:
+            self.store.add_message(chat.cid, "agent", t)
+        if texts:
+            self.store.stamp(chat.cid, "last_out_at")
+            self.store.stamp(chat.cid, "first_message_at", first_only=True)
+        self._save(chat)
+        return texts
+
+    def _save(self, chat: Chat) -> None:
+        st = chat.st
+        self.store.save_state(chat.cid, st)
+        if st["status"] == "ops":
+            status = "with_desk" if st["desk"] else "needs_person"
+        elif st["status"] == "resolved":
+            status = "booked" if st["booked"] else "updated"
+        else:
+            status = SHIPMENT_STATUS[st["status"]]
+        note = st["note"] if st["status"] in ("ops", "closed", "opted_out") else ""
+        if st["booked"] and status == "booked":
+            note = f"{date.fromisoformat(st['booked']['day']):%a %d %b}, {st['booked']['slot']}"
+        elif status == "talking":
+            note = {"confirm": "Waiting for a yes", "writing": "Saving to the TMS"}.get(
+                st["awaiting"], f"Asked about {'the ' + st['awaiting'] if st['awaiting'] in ('address', 'pincode', 'landmark') else 'delivery'}")
+        self.store.set_shipment_status(chat.awb, status, note)

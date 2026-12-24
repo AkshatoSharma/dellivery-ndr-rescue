@@ -1,0 +1,28 @@
+{% from "_icons.html" import icon %}<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{% endblock %} | NDR Rescue</title>
+  <link rel="icon" href="/static/favicon.svg"><link rel="stylesheet" href="/static/app.css"><script src="/static/theme.js"></script>
+</head>
+<body>
+<div class="app">
+  <nav class="nav" aria-label="Main">
+    <div class="brand"><span>{{ icon("truck") }}</span>NDR Rescue</div>
+    {% set here = request.url.path.split("/")[1] %}
+    {% for path, name, pic in [("inbox", "Inbox", "inbox"), ("shipments", "Shipments", "box"), ("metrics", "Metrics", "chart"), ("brands", "Brands", "tag")] %}
+    {% if user.role == "admin" or path in ("inbox", "shipments") %}
+    <a class="item" href="/{{ path }}"{% if here == path %} aria-current="page"{% endif %}>{{ icon(pic) }}{{ name }}{% if path == "inbox" and waiting %}<span class="count">{{ waiting }}</span>{% endif %}</a>
+    {% endif %}{% endfor %}
+    <div class="foot">
+      {% if tms_off %}<div class="notice"><b>TMS not connected</b>Add TMS_API_KEY to load deliveries.</div>
+      {% elif tms_slow or pending %}<div class="notice"><b>TMS is slow</b>{{ pending }} change{{ "" if pending == 1 else "s" }} being retried. Nothing is lost.</div>{% endif %}
+      <div class="row"><span class="avatar" aria-hidden="true">{{ user.username[0]|upper }}</span>
+        <div><strong>{{ user.username|capitalize }}</strong><div class="row"><form method="post" action="/logout"><button>Sign out</button></form><button type="button" data-theme-switch>Theme</button></div></div></div>
+    </div>
+  </nav>
+  {% block content %}{% endblock %}
+</div>
+{% block scripts %}{% endblock %}
+</body>
+</html>

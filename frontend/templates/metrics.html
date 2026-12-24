@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Metrics{% endblock %}
+{% macro rates(rows) %}<div class="stack">{% for r in rows %}<div><div class="row between"><span>{{ r.name }}</span><span><strong>{{ r.done }}</strong><span class="muted"> of {{ r.all }}</span></span></div><div class="bar" style="margin-top: 6px"><i style="width: {{ r.percent }}%"></i></div></div>{% else %}<p class="muted">No data yet.</p>{% endfor %}</div>{% endmacro %}
+{% block content %}
+<main class="page">
+  <header class="row between"><div><h1>Last 7 days</h1><p class="muted">{{ "Live customers only." if live else "Live customers and demo chats." }} Automated tests are never counted.</p></div><a class="btn" href="/metrics{{ '' if live else '?live=1' }}">{{ "Include demo chats" if live else "Live customers only" }}</a></header>
+  {% if not m.contacted %}<section class="card"><h2>No chats yet</h2><p class="muted">Numbers appear here after the first customer is contacted.</p></section>{% else %}
+  <section class="hero"><div style="flex: 1 1 360px"><h2>{{ m.people }} of every 10 customers we reach book a new delivery</h2><p>That could save brands ₹{{ "{:,}".format(m.saved_low) }} to ₹{{ "{:,}".format(m.saved_high) }} in return costs, if those parcels are delivered.</p></div>
+    <div class="people" aria-hidden="true">{% for i in range(10) %}<svg viewBox="0 0 34 46"{% if i < m.people %} class="on"{% endif %}><circle cx="17" cy="10" r="8.500"/><path d="M3 45V32a11 11 0 0 1 11-11h6a11 11 0 0 1 11 11v13z"/></svg>{% endfor %}</div></section>
+  <section class="card goals">
+    <div><span class="muted">Contacted</span><div class="big">{{ m.contacted }}</div><span class="small muted">{{ m.resolved }} resolved</span></div>
+    <div><span class="muted">Reached within 30 min</span><div class="big">{{ m.quick_percent }}%</div><span class="small muted">Goal: every customer</span></div>
+    <div><span class="muted">Usual time to solve</span><div class="big">{% if m.median_minutes is none %}-{% elif m.median_minutes < 1 %}Under 1 min{% else %}{{ m.median_minutes }} min{% endif %}</div><span class="small muted">Goal: under 2 hours</span></div>
+    <div><span class="muted">LLM cost per rescue</span><div class="big">{{ "-" if m.cost is none else "₹%.2f"|format(m.cost) }}</div><span class="small muted">Goal: under ₹10</span></div></section>
+  <div class="two">
+    <section class="card stack"><h2>What happened to the {{ m.contacted }} customers we contacted</h2><div class="row" style="gap: 28px">
+      <svg class="donut" viewBox="0 0 200 200" role="img" aria-label="{{ m.rescued_percent }}% rescued"><g transform="rotate(-90 100 100)" fill="none" stroke-width="30">{% for o in m.outcomes if o.count %}<circle cx="100" cy="100" r="70" style="stroke: var(--{{ o.colour }})" stroke-dasharray="{{ o.dash }}" stroke-dashoffset="{{ o.offset }}"/>{% endfor %}</g><text x="100" y="101">{{ m.rescued_percent }}%</text><text class="s" x="100" y="121">rescued</text></svg>
+      <ul class="legend">{% for o in m.outcomes %}<li><span class="swatch" style="background: var(--{{ o.colour }})"></span><span>{{ o.name }}</span><strong>{{ o.count }}</strong></li>{% endfor %}</ul></div></section>
+    <section class="card stack"><h2>Which problems get solved</h2>{{ rates(m.reasons) }}</section>
+    <section class="card stack"><h2>Deliveries rescued each day</h2><div class="stack" style="gap: 9px">{% for d in m.days %}<div class="day{{ ' today' if d.name == 'Today' }}"><span>{{ d.name }}</span><div class="bar"><i style="width: {{ d.percent }}%"></i></div><strong class="right">{{ d.count }}</strong></div>{% endfor %}</div></section>
+    <section class="card stack"><h2>Rescued by language</h2>{{ rates(m.languages) }}</section>
+  </div>
+  <p class="muted">Rescued means a new delivery is booked. The TMS sandbox does not report whether the parcel was then delivered.</p>{% endif %}
+</main>
+{% endblock %}

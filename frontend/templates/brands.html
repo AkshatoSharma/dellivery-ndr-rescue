@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Brands{% endblock %}
+{% block content %}
+<main class="page">
+  <header><h1>Brands</h1><p class="muted">What the agent may do and how it speaks for each brand. A request that is not allowed goes to the desk.</p></header>
+  {% if saved %}<p class="alert ok" role="status">{{ saved }} saved.</p>{% endif %}
+  <div class="two">{% for b in brands %}
+    <form class="card stack" method="post" action="/brands"><h2>{{ b.name }}</h2><input type="hidden" name="name" value="{{ b.name }}">
+      <label class="field">Greeting<select name="tone"><option value="friendly">Friendly: Hi Rahul</option><option value="formal"{% if b.tone == "formal" %} selected{% endif %}>Formal: Dear Rahul</option></select></label>
+      <fieldset style="border: 0; padding: 0; margin: 0"><legend>The agent may</legend>{% for key, name in actions.items() %}<label class="check"><input type="checkbox" name="actions" value="{{ key }}"{% if key in b.actions %} checked{% endif %}>{{ name }}</label>{% endfor %}</fieldset>
+      <fieldset style="border: 0; padding: 0; margin: 0"><legend>Languages</legend><div class="row">{% for key, name in LANGUAGES.items() %}<label class="check"><input type="checkbox" name="languages" value="{{ key }}"{% if key in b.languages %} checked{% endif %}>{{ name }}</label>{% endfor %}</div></fieldset>
+      <div><button class="btn main">Save</button></div></form>
+    {% else %}<p class="muted">Brands appear here once deliveries are loaded.</p>{% endfor %}</div>
+</main>
+{% endblock %}

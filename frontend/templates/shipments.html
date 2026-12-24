@@ -1,0 +1,23 @@
+{% extends "base.html" %}{% from "_icons.html" import icon, chip, test_ndr_dialog with context %}
+{% block title %}Shipments{% endblock %}
+{% block content %}
+<main class="page">
+  <header class="row between"><div><h1>Shipments</h1><p class="muted">{{ "{:,}".format(total) }} failed deliveries</p></div><button class="btn main" data-open="test-ndr">{{ icon("plus") }}Test NDR</button></header>
+  <form class="row" style="align-items: end">
+    {% for name, title, options in [("status", "Status", STATUS), ("reason", "Reason", REASONS), ("brand", "Brand", brands), ("language", "Language", LANGUAGES)] %}
+    <label class="field small muted">{{ title }}<select name="{{ name }}"><option value="">All</option>{% for key in options %}<option value="{{ key }}"{% if chosen[name] == key %} selected{% endif %}>{{ key if name == "brand" else (options[key][0] if name == "status" else options[key]) }}</option>{% endfor %}</select></label>{% endfor %}
+    <label class="field small muted grow">Tracking number<input type="search" name="awb" value="{{ chosen.awb }}" placeholder="Search AWB"></label>
+    <label class="check"><input type="checkbox" name="tests" value="1"{% if chosen.tests %} checked{% endif %}>Automated tests</label>
+    <button class="btn">Filter</button>
+  </form>
+  <div class="card table-box"><table><thead><tr><th scope="col">Customer</th><th scope="col">Shipment</th><th scope="col">Failed because</th><th scope="col">Status</th><th scope="col">Now</th><th scope="col" class="right">COD</th><th scope="col" class="right">Failed on</th></tr></thead>
+    <tbody>{% for s in rows %}<tr>
+      <th scope="row"><div class="row" style="flex-wrap: nowrap"><span class="avatar" aria-hidden="true">{{ (s.name or "?")[0] }}</span><div><strong>{{ s.name.split(" ")[0] }}</strong><div class="small muted">{{ LANGUAGES.get(s.language, "Not known yet") }}</div></div></div></th>
+      <td><a href="/inbox/{{ s.awb }}">{{ s.awb }}</a><div class="small muted">{{ s.brand }}, {{ s.item }}</div></td><td>{{ REASONS.get(s.reason, s.reason) }}</td><td>{{ chip(s.status) }}</td><td>{{ s.note }}</td>
+      <td class="right"><strong>₹{{ s.cod }}</strong></td><td class="right">{{ s.attempted_at|short_date }}, {{ s.attempted_at|clock }}</td></tr>
+    {% else %}<tr><td colspan="7" class="muted">No shipments match.</td></tr>{% endfor %}</tbody></table></div>
+  <div class="row between"><span class="muted">Page {{ p }} of {{ pages }}</span><div class="row">
+    {% if p > 1 %}<a class="btn" href="?{{ query }}&p={{ p - 1 }}">Previous</a>{% endif %}{% if p < pages %}<a class="btn" href="?{{ query }}&p={{ p + 1 }}">Next</a>{% endif %}</div></div>
+</main>{{ test_ndr_dialog("/test-ndr") }}
+{% endblock %}
+{% block scripts %}<script src="/static/inbox.js"></script>{% endblock %}

@@ -1,0 +1,16 @@
+{% set paths = {
+  "inbox": '<path d="M2.500 11h4l1.500 2.500h4l1.500-2.500h4M2.500 11 5 4h10l2.500 7v5h-15z"/>',
+  "box": '<path d="M10 2.500 17 6v8l-7 3.500L3 14V6zM3 6l7 3.500L17 6M10 9.500v8"/>',
+  "chart": '<path d="M3 17h14M5.500 14V9M10 14V4M14.500 14V7"/>', "tag": '<path d="M3 3h7l7 7-7 7-7-7zM6.500 6.500v.1"/>',
+  "truck": '<path d="M2 5h10v9H2zM12 8h3.500L18 11v3h-6"/><circle cx="6" cy="15" r="1.700"/><circle cx="14.500" cy="15" r="1.700"/>',
+  "send": '<path d="M3 10h13M11 5l5.500 5-5.500 5"/>', "plus": '<path d="M10 4v12M4 10h12"/>', "open": '<path d="M8 4H4v12h12v-4M11 4h5v5M16 4l-7 7"/>',
+  "clock": '<circle cx="10" cy="10" r="7"/><path d="M10 6v4l2.500 2"/>'} %}
+{% macro icon(name) %}<svg class="i" viewBox="0 0 20 20" aria-hidden="true">{{ paths[name]|safe }}</svg>{% endmacro %}
+{% macro chip(status) %}<span class="chip {{ STATUS[status][1] }}">{{ STATUS[status][0] }}</span>{% endmacro %}
+{% macro test_ndr_dialog(action) %}
+<dialog id="test-ndr" aria-labelledby="test-title"><form method="post" action="{{ action }}" class="stack">
+  <h2 id="test-title">Create a test delivery</h2>
+  <label class="field">Why did it fail?<select name="reason">{% for key, name in REASONS.items() %}<option value="{{ key }}">{{ name }}</option>{% endfor %}</select></label>
+  <label class="field">Customer's language<select name="language">{% for key, name in LANGUAGES.items() %}<option value="{{ key }}"{% if key == "hinglish" %} selected{% endif %}>{{ name }}</option>{% endfor %}</select></label>
+  <div class="row" style="justify-content: flex-end"><button type="button" class="btn" data-close>Cancel</button><button class="btn main">Create</button></div>
+</form></dialog>{% endmacro %}

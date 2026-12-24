@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Confirm it is you</title><link rel="icon" href="/static/favicon.svg"><link rel="stylesheet" href="/static/app.css"></head>
+<body><div class="phone verify">
+  <header><span class="logo" aria-hidden="true">{{ facts.brand[0] }}</span><h1>Your {{ facts.brand }} order needs your reply</h1></header>
+  <form method="post" action="/c/{{ token }}/verify">
+    <label for="digits">Last 4 digits of your phone number</label>
+    {% if wrong %}<p class="alert" role="alert">Those digits do not match. Please try again.</p>{% endif %}
+    <input id="digits" name="digits" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" placeholder="0000" required autofocus>
+    <p style="color: #44534f">This keeps your order safe if someone else gets the link. No account needed.</p>
+    <button class="btn">Open my chat</button>
+  </form></div></body>
+</html>

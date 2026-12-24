@@ -1,0 +1,84 @@
+# Dellivery NDR Rescue
+
+When a delivery fails, this app asks the customer what to do, in English, Hinglish, Hindi or Tamil. After the customer confirms, it writes the new slot, address, payment mode or return into the TMS. The ops desk sees every chat and can take over.
+
+**Live app:** [add link] · [Discovery note](docs/discovery.md) · [Architecture](ARCHITECTURE.md)
+
+## Run it
+
+Needs Python 3.11 or newer.
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env          # add your TMS_API_KEY
+uvicorn backend.main:app --no-access-log
+```
+
+Open http://127.0.0.1:8000. To work without the real TMS, run `python -m scripts.fake_tms_server` in a second terminal, then set `TMS_BASE_URL=http://127.0.0.1:8099` and any `TMS_API_KEY`.
+
+## Test logins
+
+| Role | Username | Password | Can open |
+|---|---|---|---|
+| Desk | `desk` | `demo-desk-2026` | Inbox, Shipments |
+| Admin | `admin` | `demo-admin-2026` | Everything, plus Metrics and Brands |
+
+The start page also has one-click demo buttons. "Chat as a customer" creates a test delivery and opens its chat.
+
+## Test hooks
+
+On when `EVAL_HOOKS=1`. No login needed.
+
+```
+POST /api/eval/conversations                 {"awb": "...", "tms_api_key": "..."}
+POST /api/eval/conversations/{id}/messages   {"text": "..."}
+```
+
+## What works
+
+| Feature | Status |
+|---|---|
+| M1 Discovery note | Done |
+| M2 TMS client: retries, rate limit, paging, idempotency | Done |
+| M3 Agent: five reasons, four languages, confirmation, one reminder | Done |
+| M4 Write back and timeline for each shipment | Done |
+| M5 Console: inbox, filters, takeover, metrics | Done |
+| M6 Safety: STOP, no promises, masking, no double booking | Done |
+| G1 Evaluation and cost per rescue | Done |
+| G2 Settings per brand | Done |
+| Bonus: pincode check, Hindi and Tamil script | Done |
+| Bonus: voice call | Not built |
+| LLM reader (Gemini or Claude) | Built and tested with fake replies. Off by default |
+| WhatsApp | Not built. Customers use a web chat link |
+
+## Tests
+
+```bash
+pytest                              # unit, agent, worker and web tests
+python -m scripts.eval_samples      # the 300 sample conversations
+python -m scripts.hard_cases        # 109 harder ones we wrote
+python -m scripts.live_check        # TMS client on the real sandbox
+python -m scripts.live_eval         # full chats through the hooks on the real sandbox (app must be running)
+```
+
+| Test | Result |
+|---|---|
+| `pytest` | 168 passed |
+| Sample conversations | 300/300 |
+| Hard conversations, first run | 98/109 |
+| Hard conversations, after fixes | 109/109 |
+| `live_check`, `live_eval` | [add results] |
+
+The rules were developed with the 300 samples in view, so the first hard run is the fairest score.
+
+## Deploy
+
+`render.yaml` and `Dockerfile` run one process with a disk for the database. Set `TMS_API_KEY` in the Render dashboard. Keep one worker, because chat locks live in memory.
+
+## AI usage
+
+Claude wrote most of the code, tests and documents in this repo, from my requirements and decisions. No AI output reaches a customer directly: replies are fixed templates.
+
+[AKSHAT: what you decided, changed and tested yourself]

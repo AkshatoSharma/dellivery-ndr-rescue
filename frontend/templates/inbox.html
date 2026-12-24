@@ -1,0 +1,63 @@
+{% extends "base.html" %}{% from "_icons.html" import icon, chip, test_ndr_dialog with context %}
+{% block title %}Inbox{% endblock %}
+{% block content %}
+<main class="inbox">
+  <section class="queue" aria-label="Queue">
+    <div class="top stack">
+      <div class="row between"><h1 style="font-size: 20px">Inbox</h1><button class="btn main" data-open="test-ndr">{{ icon("plus") }}Test NDR</button></div>
+      <div class="tabs" id="tabs">{% for key, name in [("needs", "Needs you"), ("talking", "Talking"), ("all", "All")] %}<a href="/inbox?tab={{ key }}"{% if tab == key %} aria-current="true"{% endif %}>{{ name }} {{ counts[key] }}</a>{% endfor %}</div>
+    </div>
+    <ul id="queue-list">{% for s in queue %}
+      <li><a href="/inbox/{{ s.awb }}?tab={{ tab }}"{% if shipment and s.awb == shipment.awb %} aria-current="true"{% endif %}>
+        <span class="avatar" aria-hidden="true">{{ (s.name or "?")[0] }}</span>
+        <span class="grow"><span class="row between"><strong>{{ s.name.split(" ")[0] }}</strong><span class="small muted">{{ s.status_at|clock }}</span></span>
+          <span class="small muted">{{ s.brand }}, {{ s.item }}, ₹{{ s.cod }}</span><br>
+          <span class="cut" style="display: block">{{ s.last_text or "" }}</span>{{ chip(s.status) }}</span></a></li>
+      {% else %}<li class="muted" style="padding: 24px 16px">Nothing here right now.</li>{% endfor %}</ul>
+  </section>
+
+  {% if shipment %}{% set st = chat.state if chat else none %}{% set mine = st and st.status == "ops" and st.desk %}{% set stopped = st and st.status == "opted_out" %}
+  <section class="talk" aria-label="Conversation">
+    <header class="row between"><div class="row"><span class="avatar" aria-hidden="true">{{ (shipment.name or "?")[0] }}</span>
+      <div id="who"><h2>{{ shipment.name.split(" ")[0] }}</h2><span class="small muted">{{ STATUS[shipment.status][0] }}{% if shipment.note %}: {{ shipment.note }}{% endif %}</span></div></div>
+      {% if chat and not stopped %}<form method="post" action="/inbox/{{ shipment.awb }}/{{ 'give-back' if mine else 'take-over' }}"><button class="btn main">{{ "Give back to agent" if mine else "Take over" }}</button></form>{% endif %}
+    </header>
+    <div class="log" id="log" aria-live="polite">{% for m in messages %}
+      <div class="msg{{ '' if m.sender == 'customer' else ' out' }}{{ ' desk' if m.sender == 'desk' }}"><span class="small muted">{{ {"customer": shipment.name.split(" ")[0], "agent": "Agent", "desk": "Desk"}[m.sender] }}, {{ m.at|clock }}</span><div class="bubble">{{ m.text }}</div></div>
+      {% else %}<p class="muted">No messages yet.</p>{% endfor %}</div>
+    <footer>
+      {% if error %}<p class="alert" role="alert">{{ error }}</p>{% endif %}
+      {% if not chat %}<form method="post" action="/inbox/{{ shipment.awb }}/start"><button class="btn main">Start the chat</button></form>
+      {% elif stopped %}<p class="muted">This customer said STOP. No messages can be sent.</p>
+      {% elif mine %}
+      <div class="row">{% for text in {"hi": ["नमस्ते, मैं सपोर्ट टीम से हूँ।", "किस दिन डिलीवर करें?"], "ta": ["வணக்கம், நான் உதவிக் குழுவிலிருந்து.", "எந்த நாள் டெலிவரி செய்யலாம்?"], "hinglish": ["Namaste, main support team se hoon.", "Kis din deliver karein?"]}.get(st.lang, ["Hello, I am from the support team.", "Which day should we deliver?"]) %}<button type="button" class="btn light" data-quick="{{ text }}">{{ text }}</button>{% endfor %}</div>
+      <form method="post" action="/inbox/{{ shipment.awb }}/say" class="row"><label class="hidden-label" for="reply">Reply</label><input class="grow" id="reply" name="text" maxlength="1000" placeholder="Reply to {{ shipment.name.split(' ')[0] }}" required autocomplete="off"><button class="btn main">{{ icon("send") }}Send</button></form>
+      {% else %}<p class="muted">{{ "Waiting for a person. Take over to reply." if st.status == "ops" else "The agent is handling this chat. Take over to reply yourself." }}</p>{% endif %}
+    </footer>
+  </section>
+
+  <aside class="side" aria-label="Shipment">
+    <div class="stack"><div class="row between"><h2>{{ shipment.brand }} {{ shipment.item }}</h2><strong>₹{{ shipment.cod }}</strong></div>
+      <dl class="facts" id="facts"><dt>Tracking</dt><dd>{{ shipment.awb }}</dd><dt>Failed</dt><dd>{{ REASONS.get(shipment.reason, shipment.reason) }}, attempt {{ shipment.attempt_no }}</dd>
+        <dt>Phone</dt><dd>••••••{{ shipment.phone[-4:] }}</dd>{% if address %}<dt>Address</dt><dd>{{ address }}</dd>{% endif %}
+        <dt>Language</dt><dd>{{ LANGUAGES[st.lang] if st and st.lang_known else "Not known yet" }}</dd><dt>Next try</dt><dd>{{ shipment.note if shipment.status == "booked" else "Not booked" }}</dd></dl></div>
+    {% if chat %}<div class="row"><button class="btn grow" data-open="book"{{ " disabled" if stopped }}>{{ icon("clock") }}Book slot</button><a class="btn grow" href="/c/{{ chat.token }}" target="_blank" rel="noopener">{{ icon("open") }}Chat view</a>
+      <button class="btn danger" style="width: 100%" data-open="return">Return to seller</button></div>{% endif %}
+    <div><h2 style="margin-bottom: 14px">Timeline</h2><ol class="timeline" id="timeline">{% for e in timeline %}
+      <li><span class="dot {{ e.colour }}" aria-hidden="true"></span><div><div class="row between"><strong>{{ e.title }}</strong><span class="small muted">{{ e.time }}</span></div><span class="muted">{{ e.detail }}</span>
+        {% if e.why %}<dl class="why">{% for k, v in e.why %}<dt>{{ k }}</dt><dd>{{ v }}</dd>{% endfor %}</dl>{% endif %}</div></li>{% endfor %}</ol></div>
+  </aside>
+  {% else %}<section class="talk"><p class="muted" style="padding: 40px">Pick a chat on the left, or create a test NDR.</p></section>{% endif %}
+</main>
+{{ test_ndr_dialog("/test-ndr") }}
+{% if chat %}
+<dialog id="book" aria-labelledby="book-title"><form method="post" action="/inbox/{{ shipment.awb }}/book" class="stack"><h2 id="book-title">Book a new delivery</h2>
+  <label class="field">Day<select name="day">{% for d in days %}<option value="{{ d.isoformat() }}">{{ d.strftime("%A %d %b") }}</option>{% endfor %}</select></label>
+  <label class="field">Time<select name="slot">{% for s in slot_ends %}<option>{{ s }}</option>{% endfor %}</select></label>
+  <div class="row" style="justify-content: flex-end"><button type="button" class="btn" data-close>Cancel</button><button class="btn main">Book</button></div></form></dialog>
+<dialog id="return" aria-labelledby="return-title"><form method="post" action="/inbox/{{ shipment.awb }}/return" class="stack"><h2 id="return-title" style="font-size: 19px">Return this parcel to the seller?</h2>
+  <p class="muted">{{ shipment.name.split(" ")[0] }}'s {{ shipment.brand }} order, ₹{{ shipment.cod }}. The courier will not try to deliver it again.</p>
+  <div class="row" style="justify-content: flex-end"><button type="button" class="btn" data-close autofocus>Keep the parcel</button><button class="btn danger main" name="sure" value="yes">Return to seller</button></div></form></dialog>
+{% endif %}
+{% endblock %}
+{% block scripts %}<script src="/static/inbox.js"></script>{% endblock %}
