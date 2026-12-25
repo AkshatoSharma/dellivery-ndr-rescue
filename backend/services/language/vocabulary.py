@@ -42,11 +42,11 @@ OPT_OUT = rx(
     r"band kar\w*(?: do| dijiye)? (?:ye |yeh |apne |aapke |sab |sare )*(?:message|msg|sms)s?", r"बंद कर[^ ]* (?:ये |यह |अपने )*(?:मैसेज|मेसेज|संदेश)",
     r"remove (?:me|my number)", r"stop bhej~", r"(?:message|msg|sms)s? (?:bhejna |karna )?(?:band|bandh)",
     r"(?:message|msg|sms)s? (?:mat|na) (?:bhej|kar)~", r"(?:bhejna|bhejne) (?:band|bandh)",
-    r"(?:मैसेज|मेसेज|संदेश)[^.।!?]{0,15}(?:बंद|मत|न भेज)~", r"भेजना बंद", r"स्टॉप",
+    r"(?:मैसेज|मेसेज|संदेश)[^.।!?]{0,15}(?:बंद|मत|न भेज)~", r"भेजना बंद",
     r"(?:மெசேஜ்|செய்தி|மேசேஜ்)[^.!?]{0,25}(?:நிறுத்து|அனுப்பாதீர்|அனுப்ப வேண்டாம்|வேண்டாம்)",
     r"(?:mat|na) bhej\w* (?:message|msg|sms)", r"(?:message|msg|sms)s? (?:nahin?|nhi) chah~",
-    r"(?:मैसेज|मेसेज|संदेश) (?:नहीं|नही) चाहिए", r"ஸ்டாப்", r"message (?:anupp?atheenga|vendam|venam)")
-STOP_ALONE = re.compile(r"(?:please |pls |ok |just )?stop(?: stop| it| please| pls| now)*")
+    r"(?:मैसेज|मेसेज|संदेश) (?:नहीं|नही) चाहिए", r"message (?:anupp?atheenga|vendam|venam)")
+STOP_ALONE = re.compile(r"(?:please |pls |ok |just |कृपया )?(?:stop|स्टॉप|ஸ்டாப்)(?: stop| it| please| pls| now| करो| कीजिए| स्टॉप| ஸ்டாப்)*")   # not "bus stop"
 
 ABUSE = rx(
     "idiots?", "useless", "stupid", "bloody", "fools?", "worst", "go to hell", "shit~", "fuck~",
@@ -92,20 +92,22 @@ FAMILY = rx(r"(?:brother|sister|wife|husband|son|daughter|father|mother|mom|dad|
             "(?:भाई|बहन|पत्नी|पति|बेटे|बेटी|पापा|मम्मी) ने", "தம்பி|அண்ணன்|மனைவி|கணவர்")
 
 YES = rx(
-    "yes", "yeah", "yep", "yup", "ya", "y", "ok", "okay", "okey", "correct", "right", "sure", "confirm~",
+    "yes", "yeah", "yep", "yup", "^ya", "y", "ok", "okay", "okey", "correct", "right", "sure", "confirm~",
     "fine", "perfect", "done", "go ahead", "haa?n", "haa", "ha", "ji", "sahi", "the+k", "thik",
-    "bilkul", "zaroor", "kar do", "हाँ", "हां", "हा", "जी", "सही", "ठीक", "बिल्कुल", "कर दो", "ஆம", "சரி",
+    "bilkul", "zaroor", "kar do", "हाँ", "हां", "हा", "जी", "सही", "ठीक", "बिल्कुल", "कर दो", "ஆம", "சரி(?!யி?ல்ல| ?இல்ல)",
     "ஓகே", "aama~", "sari", "seri")
 EMOJI_YES, EMOJI_NO = re.compile("[👍✅👌]"), re.compile("[👎❌]")
 HEDGE = rx(  # the customer has not decided yet, even if the message also has "ok" or "yes"
-    "wait", "hold on", "but", "maybe", "perhaps", "not sure", "let me", "think", "hmm+", "if", "need to (?:check|ask)",
+    "wait", "hold on", "but", "correct (?:it|this|the)", "(?:sahi|theek|thik) kar~", "maybe", "perhaps", "not sure", "let me", "think", "hmm+", "if", "need to (?:check|ask)",
     "(?:will|to|i'll) (?:check|confirm|ask)", "(?:one|1|a|ek) (?:min|sec)~", "ruk(?:o|iye|na|ja|jao|jaiye)?", "lekin", "magar",
     "shayad", "agar", "soch~", "poo?ch~", "check kar(?:ke|ta|ti|unga|ungi|na)", "रुक~", "लेकिन", "मगर", "शायद", "अगर", "सोच~", "पूछ~",
     "பொறு", "இருங்க", "ஆனால்", "யோசி", "கேட்டு", "ஒரு நிமிட")
 POLITE = rx("please", "pls", "sir", "madam", "mam", "bhai", "bhaiya", "it", "it's", "is", "that", "that's", "thats", "this", "all", "hai",
-            "he", "h", "very", "good", "great", "main", "mai", "ghar", "home", "pe", "par", "at", "be", "will", "i'll", "rahung[ai]", "hoon", "hun", "book", "the", "i", "am", "हैं?", "है", "भाई", "प्लीज", "இது")
+            "he", "h", "very", "good", "great", "main", "mai", "ghar", "home", "pe", "par", "at", "be", "will", "i'll", "rahung[ai]", "hoon", "hun",
+            "delivery", "order", "parcel", "plan", "my", "me", "mujhe", "maine", "said", "told", "you", "to", "for", "works", "sounds", "looks", "jaldi",
+            "time", "do", "dijiye", "dena", "need to call", "no need", "se", "ko", "ka", "ye", "yeh", "यह", "मुझे", "मैं", "घर", "पर", "को", "எனக்கு", "book", "the", "i", "am", "हैं?", "है", "भाई", "प्लीज", "இது")
 NO = rx("no", "nope", "not", "nahin?", "nhi", "nai", "galat", "wrong", "incorrect", "नहीं", "नही", "गलत",
-        "இல்லை", "இல்ல", "தவறு", "வேண்டாம்", "illai?", "vendam", "mat", "मत")
+        "இல்லை", "இல்ல", "சரியில்ல", "சரியல்ல", "தவறு", "வேண்டாம்", "illai?", "vendam", "mat", "मत")
 NOT_REALLY_NO = rx("no (?:problem|issue|worries)s?", "koi (?:baat|dikkat|problem) nahin?",
                    "कोई (?:बात|दिक्कत) नहीं", "பரவாயில்லை")
 THANKS = rx("thanks?~", "thank you", "thx", "shukriya", "dhanyavaa?d", "धन्यवाद", "शुक्रिया", "நன்றி", "nandri")
@@ -127,8 +129,20 @@ ADDRESS_OK = rx("address (?:is |to |on the (?:parcel|box|order) is )?(?:correct|
                 "same address", "wahi (?:address|pata)", "(?:use|keep) (?:the |my )?old address", "old address is (?:ok|okay|good)",
                 "पता (?:ही |तो |बिल्कुल )*(?:सही|ठीक|वही)(?! (?:नहीं|नही|कर))", "वही पता", "பழைய முகவரி(?:யே)? (?:சரி|போதும்)", "முகவரி சரி")
 ADDRESS_WORD = rx("address", "pata(?! nahi)", "पता(?! नहीं)", "முகவரி", "landmark", "pin ?code", "पिन ?कोड", "பின் ?கோடு")
+CASH = rx("cash", "cod", "कैश", "नकद", "கேஷ்", "ரொக்க", "பணமாக")
+NO_CASH = rx("(?:no|not|without|don't have|dont have) (?:any )?cash", "cash (?:nahin?|nhi|nai)", "(?:कैश|नकद) नहीं", "(?:கேஷ்|பணம்) இல்லை")
+CHANGE = rx("change~", "badal~", "reschedule~", "बदल~", "மாற்ற")
 SKIP = rx("no landmark", "none", "nothing", "landmark (?:nahi|nhi)~", "koi (?:landmark )?nahi", "कोई नहीं", "लैंडमार्क नहीं",
-          "எதுவும் இல்லை", "^(?:no|nahi|nahin|नहीं|இல்லை)$")
+          "எதுவும் இல்லை")
+PLACE = rx(  # a landmark sent on its own
+    "temple", "mandir", "masjid", "mosque", "church", "gurudwara", "school", "college", "hospital", "clinic", "medical", "pharmacy", "mall",
+    "atm", "bank", "market", "bazaa?r", "shop", "store", "dukaa?n", "park", "garden", "ground", "stadium", "station", "metro", "bus stop",
+    "bus stand", "chowk", "circle", "petrol pump", "hotel", "restaurant", "dhaba", "bakery", "office", "theatre", "cinema", "gate", "bridge",
+    "flyover", "signal", "gym", "lake", "library", "tower", "मंदिर", "मस्जिद", "स्कूल", "कॉलेज", "अस्पताल", "बैंक", "बाजार", "दुकान", "पार्क",
+    "स्टेशन", "स्टॉप", "चौक", "मॉल", "एटीएम", "கோயில்", "கோவில்", "பள்ளி", "கல்லூரி", "மருத்துவமனை", "வங்கி", "கடை", "பூங்கா", "நிலையம்", "ஸ்டாப்")
+HOUSE_NUMBER = re.compile(  # "flat number is 19 not 9" corrects one number, it is not a new address
+    r"(?:(?:no|nahi|sorry|actually|it's|my|mera|the)[ ,]+)*(?:flat|house|door|plot|room|makaa?n|ghar|h|मकान|फ्लैट|घर)(?: ?(?:number|num|no|नंबर))?[ .:]*"
+    r"(?:is |hai |= ?)?(?P<new>(?:[a-z]-?)?\d+[a-z]?(?:/\d+)?)(?: (?:hai|है))?(?:[ ,]*(?:not|nahi|नहीं) (?P<old>(?:[a-z]-?)?\d+[a-z]?(?:/\d+)?))?(?: (?:hai|है))?[ .!]*")
 
 HINGLISH = rx(*("hai hain hoon hun ho tha thi nahi nahin nhi haan kal parso parson aaj subah shaam sham dopahar raat "
                 "bhej bhejo bhejna bhej do kar karo karna karta kya kyun kaun ka ki ke ko mein mera meri mujhe "
@@ -170,8 +184,10 @@ _M = "|".join(MONTHS + list(MONTH_WORDS))
 DATE_FORMS = re.compile(
     rf"(?P<d1>\d{{1,2}})(?:st|nd|rd|th)?(?: of)? ?(?P<m1>{_M})[a-z]*|(?P<m2>{'|'.join(MONTHS)})[a-z]* (?P<d2>\d{{1,2}})(?!\d)|"
     r"(?<![\d/-])(?P<d3>\d{1,2})[/-](?P<m3>\d{1,2})(?![\d/-])|"
-    r"(?<!\d)(?P<d4>\d{1,2}) ?(?:(?:ko|को)(?![a-z])|tareekh|tarikh|तारीख|ஆம் தேதி|ம் தேதி|தேதி)|"
+    r"(?P<d4>\d{1,2}) ?(?:tareekh|tarikh|तारीख|ஆம் தேதி|ம் தேதி|தேதி)|"
     r"(?P<d5>\d{1,2})(?:st|nd|rd|th)(?![a-z]| (?:floor|cross|main|stage|street|phase|block|lane|road))")
+
+DATE_KO = re.compile(r"(?<!\d)(?<!flat )(?<!house )(?<!plot )(?<!no )(\d{1,2}) ?(?:ko|को)(?![a-z])")      # "25 ko"
 
 SLOT_WORDS = [
     (rx("morning", "mornin", "mrng", "mrning", "subah?", "saver[ae]", "forenoon", "सुबह", "सवेरे", "காலை", "kaalai~"), "morning"),
@@ -221,7 +237,8 @@ JUNK = rx(
 
 # A time written next to an address: "tomorrow evening to Flat 3". Weekdays need a slot or "ko": "Sunday Market Road" is a place.
 _SOON = r"(?:day after tomorrow|tomorrow|tomorow|tmrw|today|kal|parso|aaj|कल|परसों|आज|நாளை மறுநாள்|நாளை|இன்று)"
-_WEEKDAY = r"(?:(?:mon|tues|wednes|thurs|fri|satur|sun)day|(?:som|mangal|budh|guru|shukr|shani|ravi)waa?r)"
+_WEEKDAY = r"(?:(?:mon|tues|wednes|thurs|fri|satur|sun)day|(?:som|mangal|budh|guru|shukr|shani|ravi)waa?r|(?:सोम|मंगल|बुध|गुरु|शुक्र|शनि|रवि)वार|"
+_WEEKDAY += r"(?:திங்கள்|திங்கட்|செவ்வாய்|புதன்|வியாழன்|வெள்ளி|சனி|ஞாயிறு|ஞாயிற்று)(?:க்? ?கிழமை)?)"
 _PART = r"(?:morning|afternoon|evening|night|subah|dopahar|shaa?m|raat|सुबह|दोपहर|शाम|காலை|மதியம்|மாலை)"
 _LINK = r"(?:ko|to|at|in the|mein|tak|को)"
 _TIME = rf"(?:{_SOON}(?: {_LINK})? {_PART}(?: {_LINK})?|{_SOON}(?: {_LINK}|(?= \d| (?:flat|house|h no|plot|room|door|shop)\b|$))|{_WEEKDAY}(?: {_LINK})? {_PART}(?: {_LINK})?|(?:{_WEEKDAY}|{_PART}) {_LINK})"
@@ -232,4 +249,12 @@ TIME_FILLER = rx("ko", "to", "at", "on", "in", "the", "after", "before", "by", "
 
 CITY_NAMES = {"मुंबई": "Mumbai", "दिल्ली": "Delhi", "पुणे": "Pune", "लखनऊ": "Lucknow", "पटना": "Patna", "जयपुर": "Jaipur",
               "சென்னை": "Chennai", "கோயம்புத்தூர்": "Coimbatore", "கோவை": "Coimbatore"}
-CITIES = ("Mumbai", "Delhi", "Bengaluru", "Bangalore", "Pune", "Hyderabad", "Chennai", "Coimbatore", "Lucknow", "Patna", "Jaipur")
+CITIES = ("Mumbai", "Delhi", "Bengaluru", "Bangalore", "Pune", "Hyderabad", "Chennai", "Coimbatore", "Lucknow", "Patna", "Jaipur",
+          "Gurugram", "Gurgaon", "Noida", "Greater Noida", "Ghaziabad", "Faridabad", "Kolkata", "Howrah", "Ahmedabad", "Surat", "Vadodara", "Rajkot",
+          "Nagpur", "Nashik", "Thane", "Navi Mumbai", "Indore", "Bhopal", "Raipur", "Kochi", "Thiruvananthapuram", "Kozhikode", "Visakhapatnam",
+          "Vijayawada", "Chandigarh", "Ludhiana", "Amritsar", "Kanpur", "Agra", "Varanasi", "Prayagraj", "Dehradun", "Ranchi", "Guwahati",
+          "Bhubaneswar", "Madurai", "Tiruchirappalli", "Mysuru", "Mangaluru", "Jodhpur", "Udaipur")
+_PHONE_LABEL = r"(?:phone|mobile|contact|whatsapp|number|no|नंबर|फोन|मोबाइल|நம்பர்|எண்|போன்|மொபைல்)"
+PHONE = re.compile(rf"(?:(?:my|mera|meri|मेरा|என்) )?(?:{_PHONE_LABEL}[ .:-]*){{0,3}}(?:(?:is|hai|है) )?(?<!\d)(?:\+?91[ -]?)?[6-9]\d{{9}}(?!\d)", re.I)
+CLEAR = [re.compile(f"(?:{p.pattern})[a-z'{DEVA}{TAMIL}]*") for p in (  # the only words allowed in a clear yes
+    REFUSE_STRONG, REFUSE_WEAK, YES, THANKS, WANT, POLITE, BACK, CASH, CLOCK, DATE_FORMS, *(p for p, _ in DAY_WORDS + SLOT_WORDS), *WEEKDAYS)]

@@ -1,7 +1,7 @@
 """The conversation agent: decides what to ask, and writes only after the customer confirms.
 
 status:   open | resolved | returned | closed | opted_out | ops
-awaiting: when | address | landmark | pincode | prepaid | choice | confirm | confirm_rto | writing
+awaiting: when | address | city | pincode | prepaid | choice | confirm | confirm_rto | writing
 """
 import hashlib
 import re
@@ -123,7 +123,7 @@ class Agent:
 
     def _read(self, chat: Chat, text: str) -> Signals:
         st = chat.st
-        expecting = st["awaiting"] if st["awaiting"] in ("address", "landmark", "pincode") else None
+        expecting = st["awaiting"] if st["awaiting"] in ("address", "pincode") else None
         if st["awaiting"] == "confirm" and "address" in st["plan"]:
             expecting = "address"
         s = understand(text, self.now().date(), expecting)
@@ -166,7 +166,7 @@ class Agent:
         if s.human or s.already_paid:
             return self._to_desk(chat, "Asked for a person" if s.human else "Says already paid")
 
-        first = []
+        first, moved_on = [], False
         if s.discount:
             first = [say("no_promise", lang)]
             s.yes = s.prepaid = False                   # "yes, if you give 10% off" is not a yes
@@ -178,29 +178,42 @@ class Agent:
 
         if st["awaiting"] == "confirm_rto":
             if s.unsure and not (s.no or s.want or s.day or s.slot or s.prepaid or s.line1 or s.pincode):
-                return first + [say("take_time", lang)]
-            if (s.yes and not s.want) or s.refuse:
+                return first + self._not_yet(chat)
+            if s.refuse or (s.yes and not (s.want or s.day or s.slot or s.prepaid or s.cash)):
                 st["plan"] = {"rto": "Customer refused, confirmed on chat"}
                 return first + self._confirmed(chat)
             if not (s.no or s.want or s.day or s.slot or s.prepaid or s.line1 or s.pincode):
                 return first + self._unclear(chat, s)
-            st["awaiting"] = "when"
-        elif s.refuse or (st["awaiting"] == "choice" and (s.back or s.no) and not s.want):
+            st["awaiting"], moved_on = "when", True
+        elif s.refuse or (st["awaiting"] == "confirm" and s.back and not s.want and not s.no) or (st["awaiting"] == "choice" and (s.back or s.no) and not s.want):
             if "rto" not in self._brand(st["facts"]["brand"], chat.source)["actions"]:
                 return first + self._to_desk(chat, "Wants a return, which this brand handles itself")
             st.update(status="open", awaiting="confirm_rto", plan={})
             return first + [say("confirm_rto", lang)]
 
+        typed = st["plan"].get("address", {})
+        if s.line1 and not s.pincode and re.search(r"\d", typed.get("line1", "")) and not typed.get("on_file") \
+                and not re.search(r"\d", s.line1):         # one part of the address, such as only the road name
+            s.line1 = None
+            if not s.landmark:
+                st["awaiting"] = "address"
+                return first + self._count(chat, say("ask_address", lang))
+
         changed = self._collect(st, s, text)
+        if changed and not st["plan"]:                    # cash again: nothing is left to confirm
+            st.update(status="open", awaiting="when", confused=0)
+            return first + [question(st, lang)]
+        if not changed and st["awaiting"] in ("when", "address") and (s.yes or s.skip) and self._complete(st["plan"]):
+            return first + self._next_step(chat)          # "no" and then "it's fine": show the plan again
         if st["awaiting"] == "confirm" and not changed:
-            if s.skip and "address" in st["plan"]:
+            if s.skip and "address" in st["plan"] and "landmark" not in st["plan"]["address"]:
                 st["plan"]["address"]["landmark"] = ""
                 return first + [question(st, lang)]
-            if s.yes:
+            if s.yes or (s.address_ok and not s.no and set(st["plan"]) == {"address"} and "?" not in text):
                 return first + self._confirmed(chat)
             if s.unsure and not s.info:
-                return first + [say("take_time", lang)]
-            if s.no:
+                return first + self._not_yet(chat)
+            if s.no or s.change:
                 st["awaiting"] = "address" if "address" in st["plan"] else "when"
                 return first + [say("what_change", lang)]
             return first + self._unclear(chat, s)
@@ -215,30 +228,53 @@ class Agent:
         if (st["awaiting"] == "prepaid" and s.no) or (st["awaiting"] == "choice" and s.want):
             st["awaiting"], st["confused"] = "when", 0
             return first + [say("ask_when", lang)]
-        if s.yes or s.want or s.address_word or s.unsure:
-            if s.address_word and not s.address_ok:
-                st["awaiting"] = "address"
+        if moved_on:
             st["confused"] = 0
             return first + [question(st, lang)]
+        if s.yes or s.want or s.address_word or s.unsure or s.cash or s.change:
+            if s.address_word and not s.address_ok:
+                st["awaiting"] = "address"
+            return first + self._count(chat, question(st, lang))
         return first + self._unclear(chat, s)
+
+    def _count(self, chat: Chat, reply: str) -> list[str]:
+        """Ask again, but the third message in a row that brings nothing new goes to the desk."""
+        chat.st["confused"] += 1
+        if chat.st["confused"] >= MAX_CONFUSED:
+            return self._to_desk(chat, "Could not understand the customer")
+        return [reply]
+
+    def _not_yet(self, chat: Chat) -> list[str]:
+        return self._count(chat, say("take_time", chat.st["lang"]))
+
+    @staticmethod
+    def _complete(plan: dict) -> bool:
+        address = plan.get("address", {"line1": "", "pincode": "", "city": ""})
+        return bool(plan) and ("day" in plan) == ("slot" in plan) and {"line1", "pincode", "city"} <= set(address)
 
     @staticmethod
     def _collect(st: dict, s: Signals, text: str) -> bool:
         """Copy new details into the plan. True if something changed."""
         plan, before = st["plan"], repr(st["plan"])
         given = {k: getattr(s, k) for k in ("line1", "landmark", "pincode", "city") if getattr(s, k)}
-        wants_landmark = st["awaiting"] == "landmark" or (
-            st["awaiting"] == "confirm" and "address" in plan and "landmark" not in plan["address"])
-        silent = not (given or s.day or s.slot or s.prepaid or s.yes or s.no or s.unsure or s.skip or s.info or s.thanks or s.want)
-        if wants_landmark and silent and "?" not in text and len(text.split()) <= 5:
+        silent = not (given or s.day or s.slot or s.prepaid or s.yes or s.no or s.unsure or s.skip or s.info or s.thanks or s.want or "?" in text)
+        if s.place and silent and st["awaiting"] == "confirm" and "address" in plan and "landmark" not in plan["address"] and len(text.split()) <= 5:
             given = {"landmark": text.strip(" .!")}
-        if st["awaiting"] == "landmark" and not given and (s.skip or s.no):
-            given = {"landmark": ""}
+        if st["awaiting"] == "city" and silent and len(text.split()) <= 3 and not re.search(r"\d", text):
+            given = {"city": text.strip(" .!")}
+        line = plan.get("address", {}).get("line1")
+        if s.house and line and not plan["address"].get("on_file"):
+            new, old = s.house
+            target = rf"\b{re.escape(old)}\b" if old and re.search(rf"\b{re.escape(old)}\b", line, re.I) else r"(?:\b[A-Za-z]-?)?\d+[A-Za-z]?(?:/\d+)?"
+            fixed = re.sub(target, new, line, count=1, flags=re.I)
+            given = {"line1": fixed if re.search(r"\d", line) else f"{new}, {line}"}
         if given:
             address = plan.setdefault("address", {})
             address.update(given)
             if "line1" in given:
                 address.pop("on_file", None)
+        if s.cash and not s.prepaid:
+            plan.pop("prepaid", None)
         if s.prepaid or (st["awaiting"] == "prepaid" and s.yes and not (s.day or s.slot)):
             plan["prepaid"] = True
         if s.day:
@@ -275,7 +311,13 @@ class Agent:
                 return [problem]
             if "line1" not in address:
                 address.update(line1=st["address"]["line1"], on_file=True)
-            address.setdefault("city", PIN_CITY.get(address["pincode"][:3], st["address"]["city"]))
+            area = address["pincode"][:3]
+            if "city" not in address:
+                known = st["address"]["city"] if area == st["address"]["pincode"][:3] else PIN_CITY.get(area)
+                if not known:
+                    st["awaiting"] = "city"
+                    return [say("ask_city", lang)]
+                address["city"] = known
 
         note = None
         if "day" in plan:
@@ -371,10 +413,7 @@ class Agent:
 
     def _unclear(self, chat: Chat, s: Signals) -> list[str]:
         st = chat.st
-        st["confused"] += 1
-        if st["confused"] >= MAX_CONFUSED:
-            return self._to_desk(chat, "Could not understand the customer")
-        return [say("info" if s.info else "redirect", st["lang"], **st["facts"]) + " " + question(st, st["lang"])]
+        return self._count(chat, say("info" if s.info else "redirect", st["lang"], **st["facts"]) + " " + question(st, st["lang"]))
 
     # ---- helpers
 
@@ -416,5 +455,5 @@ class Agent:
             note = f"{date.fromisoformat(st['booked']['day']):%a %d %b}, {st['booked']['slot']}"
         elif status == "talking":
             note = {"confirm": "Waiting for a yes", "writing": "Saving to the TMS"}.get(
-                st["awaiting"], f"Asked about {'the ' + st['awaiting'] if st['awaiting'] in ('address', 'pincode', 'landmark') else 'delivery'}")
+                st["awaiting"], f"Asked about {'the ' + st['awaiting'] if st['awaiting'] in ('address', 'pincode', 'city') else 'delivery'}")
         self.store.set_shipment_status(chat.awb, status, note)

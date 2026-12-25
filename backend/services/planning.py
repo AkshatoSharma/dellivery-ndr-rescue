@@ -8,8 +8,13 @@ IST = timezone(timedelta(hours=5, minutes=30))
 MAX_DAYS_AHEAD = 3
 SLOT_ENDS = {"morning": 12, "afternoon": 16, "evening": 20}
 PIN_CITY = {"400": "Mumbai", "110": "Delhi", "560": "Bengaluru", "411": "Pune", "500": "Hyderabad", "600": "Chennai",
-            "641": "Coimbatore", "226": "Lucknow", "800": "Patna", "302": "Jaipur"}
-QUESTIONS = {"address": "ask_address", "landmark": "ask_landmark", "pincode": "ask_pincode", "prepaid": "ask_prepaid",
+            "641": "Coimbatore", "226": "Lucknow", "800": "Patna", "302": "Jaipur", "122": "Gurugram", "121": "Faridabad",
+            "380": "Ahmedabad", "390": "Vadodara", "395": "Surat", "360": "Rajkot", "700": "Kolkata", "711": "Howrah", "682": "Kochi",
+            "695": "Thiruvananthapuram", "673": "Kozhikode", "440": "Nagpur", "422": "Nashik", "452": "Indore", "462": "Bhopal", "492": "Raipur",
+            "530": "Visakhapatnam", "520": "Vijayawada", "160": "Chandigarh", "141": "Ludhiana", "143": "Amritsar", "208": "Kanpur", "282": "Agra",
+            "221": "Varanasi", "211": "Prayagraj", "248": "Dehradun", "834": "Ranchi", "781": "Guwahati", "751": "Bhubaneswar", "625": "Madurai",
+            "620": "Tiruchirappalli", "570": "Mysuru", "575": "Mangaluru", "342": "Jodhpur", "313": "Udaipur"}
+QUESTIONS = {"address": "ask_address", "city": "ask_city", "pincode": "ask_pincode", "prepaid": "ask_prepaid",
              "choice": "ask_choice", "confirm_rto": "confirm_rto"}
 
 
@@ -74,7 +79,7 @@ def question(st: dict, lang: str) -> str:
 def quick_replies(st: dict, now: datetime) -> list[str]:
     """Buttons for the web chat. Each one is plain text that the agent understands like typing."""
     lang, plan, waiting = st["lang"], st["plan"], st["awaiting"]
-    if st["status"] not in ("open", "resolved") or waiting in (None, "address", "landmark", "pincode", "writing"):
+    if st["status"] not in ("open", "resolved") or waiting in (None, "address", "city", "pincode", "writing"):
         return []
     if waiting == "confirm":
         return [say("button_yes", lang), say("button_change", lang)]

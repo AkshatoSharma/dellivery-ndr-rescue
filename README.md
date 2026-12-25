@@ -65,7 +65,7 @@ python -m scripts.live_eval         # full chats through the hooks on the real s
 
 | Test | Result |
 |---|---|
-| `pytest` | 288 passed |
+| `pytest` | 383 passed |
 | Sample conversations | 300/300 |
 | Hard conversations, first run | 98/109 |
 | Hard conversations, after fixes | 109/109 |

@@ -57,11 +57,9 @@ T = {
   "hinglish": "Please ghar number aur gali, ek landmark, aur 6 digit ka pincode bhejiye.",
   "hi": "कृपया घर नंबर और गली, एक लैंडमार्क और 6 अंकों का पिनकोड भेजिए।",
   "ta": "வீட்டு எண் மற்றும் தெரு, ஒரு அடையாள இடம், 6 இலக்க பின்கோடு அனுப்புங்கள்."},
- "ask_landmark": {
-  "en": "Is there a landmark nearby, such as a temple, school or shop?",
-  "hinglish": "Paas mein koi landmark hai, jaise mandir, school ya dukaan?",
-  "hi": "पास में कोई लैंडमार्क है, जैसे मंदिर, स्कूल या दुकान?",
-  "ta": "அருகில் கோயில், பள்ளி அல்லது கடை போன்ற அடையாள இடம் உள்ளதா?"},
+ "ask_city": {
+  "en": "Which city is this address in?", "hinglish": "Ye address kis sheher mein hai?",
+  "hi": "यह पता किस शहर में है?", "ta": "இந்த முகவரி எந்த ஊரில் உள்ளது?"},
  "ask_pincode": {
   "en": "What is the 6-digit pincode?", "hinglish": "6 digit ka pincode kya hai?",
   "hi": "6 अंकों का पिनकोड क्या है?", "ta": "6 இலக்க பின்கோடு என்ன?"},

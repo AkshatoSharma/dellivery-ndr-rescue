@@ -32,7 +32,7 @@ def merge(s: Signals, meaning: Meaning | None) -> str:
     elif intent == "deliver":
         s.want, s.abuse = True, False
     elif intent == "refuse":
-        s.refuse = True
+        s.refuse = s.unsure = True                        # enough to ask about a return, not enough to confirm one
     elif intent == "abuse":
         s.abuse = not (s.want or s.day)
     elif intent in FLAG:

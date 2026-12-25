@@ -34,6 +34,12 @@ def _pick(text: str, mentions: list):
     return values[-1] if values else None
 
 
+def _next_date(day: int, month: int, today: date) -> date | None:
+    """The nearest coming date with this day number (month 0 = any month)."""
+    coming = (today + timedelta(days=n) for n in range(62))
+    return next((d for d in coming if d.day == day and month in (0, d.month)), None)
+
+
 def find_day(text: str, today: date) -> date | None:
     for pattern, size in ((IN_DAYS, 1), (IN_WEEKS, 7)):
         m = pattern.search(text)
@@ -45,17 +51,17 @@ def find_day(text: str, today: date) -> date | None:
         day = int(next(g[k] for k in ("d1", "d2", "d3", "d4", "d5") if g[k]))
         mon = g["m1"] or g["m2"]
         month = (MONTH_WORDS.get(mon) or MONTHS.index(mon) + 1) if mon else int(g["m3"] or 0)
-        for add in range(0, 62):                      # nearest future date that fits
-            d = today + timedelta(days=add)
-            if d.day == day and month in (0, d.month):
-                return d
+        found = _next_date(day, month, today)
+        if found:
+            return found
     day = _pick(text, _mentions(text, DAY_WORDS))
     if day is not None:
         return today + timedelta(days=day)
     week = _pick(text, _mentions(text, [(p, i) for i, p in enumerate(WEEKDAYS)]))
     if week is not None:
         return today + timedelta(days=(week - today.weekday()) % 7)
-    return None
+    m = DATE_KO.search(text)
+    return _next_date(int(m.group(1)), 0, today) if m else None
 
 
 def find_slot(text: str) -> str | None:
@@ -82,7 +88,7 @@ def find_slot(text: str) -> str | None:
 
 def find_pincode(text: str, expecting: bool) -> str | None:
     """Digits the customer means as a pincode. May have the wrong length: caller checks."""
-    text = PIN_NOT.sub(" ", re.sub(r"(?<!\d)(?:\+?91[ -]?)?[6-9]\d{9}(?!\d)", " ", text))     # phone numbers
+    text = PIN_NOT.sub(" ", PHONE.sub(" ", text))
     bare, labelled = PIN_BARE.findall(text), PIN_LABELLED.search(text)
     if len(set(bare)) > 1 and PIN_EITHER.search(text):
         return None                                       # "400021 or 411021": ask which one
@@ -115,7 +121,7 @@ def find_address(raw: str, pin: str | None, cities: tuple) -> tuple:
         spaced = " ?".join(pin)
         text = re.sub(rf"(?:{PIN_CUE}[^\d,]{{0,20}})?(?<!\d){spaced}(?!\d)(?: ?(?:hai|है))?", ", ", text, flags=re.I)
     text = PIN_EITHER.sub(", ", text)
-    text = re.sub(r"(?<!\d)(?:\+?91[ -]?)?[6-9]\d{9}(?!\d)", " ", text)
+    text = PHONE.sub(" ", text)
     text = re.sub(r"\b(no|h|st|rd|opp|apt|dr|flr|bldg)\.", r"\1 ", text, flags=re.I)
     text = re.sub(r"\s+(?=(?:near|opposite|opp|behind|landmark|next to|in front of|beside|close to)\b)", ", ", text, flags=re.I)
     lines, landmark, city = [], None, None
@@ -170,6 +176,10 @@ class Signals:
     address_ok: bool = False
     address_word: bool = False
     skip: bool = False
+    cash: bool = False
+    change: bool = False
+    place: bool = False              # the message names a landmark
+    house: tuple | None = None       # (new number, old number or None)
     day: date | None = None
     slot: str | None = None
     pincode: str | None = None
@@ -180,7 +190,7 @@ class Signals:
     def trace(self) -> dict:
         """What we understood, for the timeline. Address values are left out on purpose."""
         out = {k: v for k, v in self.__dict__.items() if v not in (None, False)}
-        for k in ("line1", "landmark", "pincode", "city"):
+        for k in ("line1", "landmark", "pincode", "city", "house"):
             if k in out:
                 out[k] = "(given)"
         if self.day:
@@ -203,10 +213,10 @@ def detect_language(text: str) -> str | None:
 
 
 def understand(raw: str, today: date, expecting: str | None = None) -> Signals:
-    """`expecting` is what the agent just asked for: address, pincode, landmark or None."""
+    """`expecting` is what the agent just asked for: address, pincode or None."""
     s, text = Signals(), clean(raw)
     s.lang = detect_language(text)
-    bare = re.sub(r"[^\w\s]", " ", text)
+    bare = re.sub(r"[.,!?;:।*\"']", " ", text)
     s.opt_out = bool(STOP_ALONE.fullmatch(re.sub(r"\s+", " ", bare).strip()) or OPT_OUT.search(text)
                      or re.search(r"(?<!BUS )(?<!Bus )(?<!bus )\bSTOP\b(?! (?:wasting|WASTING))", raw)
                      and not re.search(r"\bSTOP (?:THE|MY|THIS)? ?(?:DELIVERY|ORDER|PARCEL)", raw, re.I)
@@ -217,13 +227,16 @@ def understand(raw: str, today: date, expecting: str | None = None) -> Signals:
     s.prepaid = bool(_mentions(text, [(PREPAID, True)])) and not s.already_paid
     s.thanks, s.human, s.info = (bool(p.search(text)) for p in (THANKS, HUMAN, INFO))
     s.address_ok, s.address_word = bool(ADDRESS_OK.search(text)), bool(ADDRESS_WORD.search(text))
-    s.skip = bool(SKIP.search(text.strip(" .!")))
+    s.skip = bool(SKIP.search(text)) and not re.search(r"\d", text)
+    s.cash = bool(CASH.search(text)) and not NO_CASH.search(text)
+    s.change, s.place = bool(CHANGE.search(text)), bool(PLACE.search(text))
+    house = HOUSE_NUMBER.fullmatch(text)
+    s.house = (house["new"].upper(), (house["old"] or "").upper() or None) if house else None
 
     # Address first, then remove it, so "Morning Glory Apartments" is not a time slot.
     rest = text
     s.pincode = find_pincode(text, expecting in ("address", "pincode"))
-    no_landmark = expecting == "landmark" and s.skip
-    if s.pincode or (ADDRESS_CUE.search(text) and not no_landmark and (expecting in ("address", "landmark") or
+    if s.pincode or (ADDRESS_CUE.search(text) and not s.skip and (expecting == "address" or
                                                   (s.address_word and re.search(r"\d", text)))):
         s.line1, s.landmark, s.city = find_address(raw, s.pincode, CITIES)
         for part in (s.line1, s.landmark):
@@ -258,9 +271,9 @@ def understand(raw: str, today: date, expecting: str | None = None) -> Signals:
     s.no = bool(NO.search(calm) or (EMOJI_NO.search(raw) and not EMOJI_YES.search(raw)))
     agrees = bool(YES.search(calm) or EMOJI_YES.search(raw))
     other = calm
-    for pattern in (YES, THANKS, WANT, POLITE):
+    for pattern in CLEAR:
         other = pattern.sub(" ", other)
-    rambling = agrees and len(re.findall(r"[^\s,.!]+", other)) > 3
-    s.unsure = bool(HEDGE.search(text) or rambling or (agrees and EMOJI_NO.search(raw)) or ((agrees or s.refuse) and "?" in text))
+    extra = re.search(r"[^\W_]", other)                  # any word that does not belong in a clear yes
+    s.unsure = bool(HEDGE.search(text) or ((agrees or s.refuse) and (extra or "?" in text)) or (agrees and EMOJI_NO.search(raw)))
     s.yes = agrees and not s.no and not s.unsure
     return s

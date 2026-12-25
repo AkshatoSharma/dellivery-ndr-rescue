@@ -41,6 +41,8 @@ flowchart TD
 
 **The main rule:** a misread message can cost one extra question. It cannot book anything until the customer confirms the exact plan.
 
+**What counts as a yes:** every word in the message must belong in a clear yes ("haan ji", "yes, tomorrow evening"). "ok wait", "is it ok?" or "yes but" get the plan shown again. We first tried a list of doubtful words, and testing kept finding new ones, so we turned the rule around. After three replies that bring nothing new, the desk gets the chat.
+
 ## Folders
 
 | Path | Job |
