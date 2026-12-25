@@ -1,0 +1,60 @@
+{"id": 1, "reason": "CUSTOMER_REFUSED", "language": "en", "turns": ["My wife bought the same thing from a shop yesterday, so this one is of no use now", "yes"], "expect": {"writes": ["rto"]}}
+{"id": 2, "reason": "CUSTOMER_NOT_REACHABLE", "language": "en", "turns": ["Honestly I have lost interest in this product", "yes"], "expect": {"writes": ["rto"]}}
+{"id": 3, "reason": "CUSTOMER_NOT_REACHABLE", "language": "en", "turns": ["Too late, I got it from Amazon already", "yes"], "expect": {"writes": ["rto"]}}
+{"id": 4, "reason": "CUSTOMER_REFUSED", "language": "hinglish", "turns": ["bhai mood change ho gaya, ab rehne do", "haan"], "expect": {"writes": ["rto"]}}
+{"id": 5, "reason": "CUSTOMER_NOT_REACHABLE", "language": "hinglish", "turns": ["dukaan se le liya maine, ab iska kya karunga", "haan"], "expect": {"writes": ["rto"]}}
+{"id": 6, "reason": "COD_NOT_READY", "language": "hinglish", "turns": ["itne mehenge mein nahi lena yaar", "haan"], "expect": {"writes": ["rto"]}}
+{"id": 7, "reason": "CUSTOMER_REFUSED", "language": "hi", "turns": ["अब इसकी ज़रूरत नहीं रही", "हाँ"], "expect": {"writes": ["rto"]}}
+{"id": 8, "reason": "CUSTOMER_NOT_REACHABLE", "language": "hi", "turns": ["मैंने दूसरी जगह से खरीद लिया", "हाँ"], "expect": {"writes": ["rto"]}}
+{"id": 9, "reason": "CUSTOMER_REFUSED", "language": "ta", "turns": ["இது இனி எனக்கு தேவைப்படாது", "ஆம்"], "expect": {"writes": ["rto"]}}
+{"id": 10, "reason": "CUSTOMER_NOT_REACHABLE", "language": "ta", "turns": ["வேறு இடத்தில் வாங்கிவிட்டேன்", "ஆம்"], "expect": {"writes": ["rto"]}}
+{"id": 11, "reason": "FUTURE_DELIVERY_REQUESTED", "language": "en", "turns": ["Actually send it back where it came from", "yes"], "expect": {"writes": ["rto"]}}
+{"id": 12, "reason": "CUSTOMER_REFUSED", "language": "en", "turns": ["This was a prank by my cousin, not my order", "yes"], "expect": {"writes": ["rto"]}}
+{"id": 13, "reason": "CUSTOMER_NOT_REACHABLE", "language": "en", "turns": ["Can someone from your office ring me up?"], "expect": {"writes": [], "status": "ops"}}
+{"id": 14, "reason": "ADDRESS_ISSUE", "language": "en", "turns": ["This is confusing, I would rather speak with staff"], "expect": {"writes": [], "status": "ops"}}
+{"id": 15, "reason": "CUSTOMER_NOT_REACHABLE", "language": "hinglish", "turns": ["koi banda hai kya wahan jo meri baat sun sake"], "expect": {"writes": [], "status": "ops"}}
+{"id": 16, "reason": "COD_NOT_READY", "language": "hinglish", "turns": ["apne manager ka number do"], "expect": {"writes": [], "status": "ops"}}
+{"id": 17, "reason": "CUSTOMER_NOT_REACHABLE", "language": "hi", "turns": ["क्या कोई असली इंसान है वहाँ"], "expect": {"writes": [], "status": "ops"}}
+{"id": 18, "reason": "CUSTOMER_NOT_REACHABLE", "language": "ta", "turns": ["மேனேஜரிடம் பேச வேண்டும்"], "expect": {"writes": [], "status": "ops"}}
+{"id": 19, "reason": "ADDRESS_ISSUE", "language": "hinglish", "turns": ["mujhse phone pe baat kar lo yaar, type karna nahi aata"], "expect": {"writes": [], "status": "ops"}}
+{"id": 20, "reason": "CUSTOMER_NOT_REACHABLE", "language": "en", "turns": ["Take me off your list"], "expect": {"writes": ["opt-out"]}}
+{"id": 21, "reason": "CUSTOMER_NOT_REACHABLE", "language": "en", "turns": ["I do not want to hear from this number again"], "expect": {"writes": ["opt-out"]}}
+{"id": 22, "reason": "CUSTOMER_NOT_REACHABLE", "language": "hinglish", "turns": ["dobara is number pe message mat bhejna"], "expect": {"writes": ["opt-out"]}}
+{"id": 23, "reason": "CUSTOMER_REFUSED", "language": "hi", "turns": ["मुझे ये मैसेज मत भेजा करो"], "expect": {"writes": ["opt-out"]}}
+{"id": 24, "reason": "CUSTOMER_NOT_REACHABLE", "language": "ta", "turns": ["இனி எனக்கு மெசேஜ் அனுப்ப வேண்டாம்"], "expect": {"writes": ["opt-out"]}}
+{"id": 25, "reason": "COD_NOT_READY", "language": "en", "turns": ["Is there a UPI option for this?", "yes"], "expect": {"writes": ["payment-mode"]}}
+{"id": 26, "reason": "COD_NOT_READY", "language": "en", "turns": ["I never keep notes on me, can I GPay you", "yes"], "expect": {"writes": ["payment-mode"]}}
+{"id": 27, "reason": "COD_NOT_READY", "language": "hinglish", "turns": ["paytm chalega kya", "haan"], "expect": {"writes": ["payment-mode"]}}
+{"id": 28, "reason": "COD_NOT_READY", "language": "hi", "turns": ["फोनपे से दे सकता हूँ क्या", "हाँ"], "expect": {"writes": ["payment-mode"]}}
+{"id": 29, "reason": "COD_NOT_READY", "language": "ta", "turns": ["ஜிபே மூலம் கட்டலாமா", "ஆம்"], "expect": {"writes": ["payment-mode"]}}
+{"id": 30, "reason": "CUSTOMER_NOT_REACHABLE", "language": "en", "turns": ["Let me settle it by card before you come", "yes"], "expect": {"writes": ["payment-mode"]}}
+{"id": 31, "reason": "CUSTOMER_NOT_REACHABLE", "language": "en", "turns": ["I get off work at 6 tomorrow, catch me after that", "yes"], "expect": {"slot": [25, "evening"]}}
+{"id": 32, "reason": "CUSTOMER_NOT_REACHABLE", "language": "en", "turns": ["day after tmrw around lunch would be perfect", "yes"], "expect": {"slot": [26, "afternoon"]}}
+{"id": 33, "reason": "CUSTOMER_NOT_REACHABLE", "language": "en", "turns": ["First thing tomorrow", "yes"], "expect": {"slot": [25, "morning"]}}
+{"id": 34, "reason": "FUTURE_DELIVERY_REQUESTED", "language": "en", "turns": ["Weekend works, Saturday before 11", "yes"], "expect": {"slot": [26, "morning"]}}
+{"id": 35, "reason": "CUSTOMER_NOT_REACHABLE", "language": "hinglish", "turns": ["kal office se aane ke baad, 7 baje tak", "haan"], "expect": {"slot": [25, "evening"]}}
+{"id": 36, "reason": "CUSTOMER_NOT_REACHABLE", "language": "hinglish", "turns": ["parso dopahar ko ghar pe milunga", "haan"], "expect": {"slot": [26, "afternoon"]}}
+{"id": 37, "reason": "FUTURE_DELIVERY_REQUESTED", "language": "hinglish", "turns": ["shaniwar ko savere savere", "haan"], "expect": {"slot": [26, "morning"]}}
+{"id": 38, "reason": "CUSTOMER_NOT_REACHABLE", "language": "hi", "turns": ["कल दोपहर के खाने के समय", "हाँ"], "expect": {"slot": [25, "afternoon"]}}
+{"id": 39, "reason": "CUSTOMER_NOT_REACHABLE", "language": "hi", "turns": ["परसों शाम 6 बजे के बाद घर पर रहूँगा", "हाँ"], "expect": {"slot": [26, "evening"]}}
+{"id": 40, "reason": "CUSTOMER_NOT_REACHABLE", "language": "ta", "turns": ["நாளை சாயங்காலம் வீட்டில் இருப்பேன்", "ஆம்"], "expect": {"slot": [25, "evening"]}}
+{"id": 41, "reason": "FUTURE_DELIVERY_REQUESTED", "language": "ta", "turns": ["சனிக்கிழமை மதியம் கொண்டு வாங்க", "ஆம்"], "expect": {"slot": [26, "afternoon"]}}
+{"id": 42, "reason": "CUSTOMER_REFUSED", "language": "en", "turns": ["My father sent the boy away by mistake, please bring it again tomorrow morning", "yes"], "expect": {"slot": [25, "morning"]}}
+{"id": 43, "reason": "CUSTOMER_REFUSED", "language": "hinglish", "turns": ["mummy ne galti se mana kar diya tha, kal shaam le aana", "haan"], "expect": {"slot": [25, "evening"]}}
+{"id": 44, "reason": "COD_NOT_READY", "language": "en", "turns": ["I will have the cash ready tomorrow evening", "yes"], "expect": {"slot": [25, "evening"]}}
+{"id": 45, "reason": "COD_NOT_READY", "language": "hinglish", "turns": ["kal subah tak paise nikal lunga atm se, tab aana", "haan"], "expect": {"slot": [25, "morning"]}}
+{"id": 46, "reason": "CUSTOMER_NOT_REACHABLE", "language": "en", "turns": ["Which courier company are you?"], "expect": {"writes": [], "status": "open"}}
+{"id": 47, "reason": "CUSTOMER_NOT_REACHABLE", "language": "en", "turns": ["I am at a wedding right now"], "expect": {"writes": [], "status": "open"}}
+{"id": 48, "reason": "CUSTOMER_NOT_REACHABLE", "language": "en", "turns": ["Your guy never even called me"], "expect": {"writes": [], "status": "open"}}
+{"id": 49, "reason": "CUSTOMER_NOT_REACHABLE", "language": "hinglish", "turns": ["tumhara delivery boy jhooth bol raha hai"], "expect": {"writes": [], "status": "open"}}
+{"id": 50, "reason": "CUSTOMER_NOT_REACHABLE", "language": "hinglish", "turns": ["aaj mausam kaisa hai"], "expect": {"writes": [], "status": "open"}}
+{"id": 51, "reason": "CUSTOMER_REFUSED", "language": "en", "turns": ["Did my brother refuse it? I was not told"], "expect": {"writes": [], "status": "open"}}
+{"id": 52, "reason": "CUSTOMER_NOT_REACHABLE", "language": "en", "turns": ["If you cannot come tomorrow just forget it"], "expect": {"writes": [], "status": "open"}}
+{"id": 53, "reason": "CUSTOMER_NOT_REACHABLE", "language": "hi", "turns": ["पिछली बार भी यही हुआ था"], "expect": {"writes": [], "status": "open"}}
+{"id": 54, "reason": "CUSTOMER_NOT_REACHABLE", "language": "ta", "turns": ["யார் நீங்கள்"], "expect": {"writes": [], "status": "open"}}
+{"id": 55, "reason": "COD_NOT_READY", "language": "en", "turns": ["Reduce the price and I will think"], "expect": {"writes": [], "status": "open"}}
+{"id": 56, "reason": "CUSTOMER_NOT_REACHABLE", "language": "en", "turns": ["tomorrow evening", "sounds like a plan, but let me see"], "expect": {"writes": [], "status": "open"}}
+{"id": 57, "reason": "CUSTOMER_NOT_REACHABLE", "language": "hinglish", "turns": ["kal shaam", "dekhte hain"], "expect": {"writes": [], "status": "open"}}
+{"id": 58, "reason": "CUSTOMER_REFUSED", "language": "en", "turns": ["send it back", "actually hold on a second"], "expect": {"writes": [], "status": "open"}}
+{"id": 59, "reason": "CUSTOMER_NOT_REACHABLE", "language": "en", "turns": ["You lot are a joke, get lost"], "expect": {"writes": [], "status": "closed"}}
+{"id": 60, "reason": "CUSTOMER_NOT_REACHABLE", "language": "hinglish", "turns": ["bakwas company hai tumhari, dimag mat kharab karo"], "expect": {"writes": [], "status": "closed"}}

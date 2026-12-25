@@ -30,3 +30,22 @@ def test_a_far_date_becomes_the_last_allowed_day():
     chat = Chat(lang="hinglish")
     text = chat.say("10 din baad shaam ko bhejna")
     assert "Saturday 26 Dec" in text and chat.ship["timeline"] == []
+
+
+@pytest.mark.parametrize("text", ["Take me off your list", "I do not want to hear from this number again", "dont want to hear from you"])
+def test_plain_ways_to_say_stop(text):
+    chat = Chat()
+    chat.say(text)
+    assert chat.ship["opted_out"] is True
+
+
+@pytest.mark.parametrize("text,slot", [
+    ("Saturday before 11", "morning"), ("I get off work at 6 tomorrow", "evening"), ("First thing tomorrow", "morning"),
+    ("after 2 days", None), ("deliver at 12 MG Road", None), ("come after 26 dec", None)])
+def test_an_hour_without_am_or_pm(text, slot):
+    assert understand(text, TODAY).slot == slot
+
+
+@pytest.mark.parametrize("text", ["I would rather speak with staff", "mujhse phone pe baat kar lo yaar"])
+def test_more_ways_to_ask_for_a_person(text):
+    assert understand(text, TODAY).human

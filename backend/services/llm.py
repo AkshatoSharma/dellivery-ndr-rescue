@@ -9,6 +9,7 @@ import httpx
 
 log = logging.getLogger("llm")
 
+BREAK_AFTER, BREAK_SECONDS = 3, 60      # after 3 failures in a row, leave a slow or full LLM alone for a minute
 INTENTS = ("deliver", "refuse", "pay_online", "already_paid", "wants_human", "abuse", "opt_out",
            "off_topic", "asks_info", "discount", "unclear")
 
@@ -38,7 +39,8 @@ class Meaning:
 class LLMReader:
     def __init__(self, settings, store, transport: httpx.BaseTransport | None = None):
         self.settings, self.store = settings, store
-        self.http = httpx.Client(timeout=3.0, transport=transport)
+        self.http = httpx.Client(timeout=settings.llm_timeout, transport=transport)
+        self.failures, self.resume_at = 0, 0.0
 
     @property
     def enabled(self) -> bool:
@@ -49,13 +51,20 @@ class LLMReader:
         """None on any problem, so the app simply continues on the rules."""
         if not self.enabled or self.store.llm_calls_today() >= self.settings.llm_daily_cap:
             return None
+        if time.monotonic() < self.resume_at:
+            return None
         prompt = f"We last asked about: {question}\nMessage: <message>{masked}</message>"
         started, tokens, meaning = time.monotonic(), (0, 0), None
         try:
             text, tokens = getattr(self, f"_{self.settings.llm_provider}")(prompt)
+            self.failures = 0
             meaning = self._parse(text, masked)
         except (httpx.HTTPError, KeyError, ValueError, TypeError, IndexError) as e:
-            log.warning("llm failed: %s", type(e).__name__)
+            status = e.response.status_code if isinstance(e, httpx.HTTPStatusError) else ""
+            log.warning("llm failed: %s %s", type(e).__name__, status)
+            self.failures += 1
+            if self.failures >= BREAK_AFTER:
+                self.failures, self.resume_at = 0, time.monotonic() + BREAK_SECONDS
         self.store.add_llm_usage(cid, *tokens, ok=meaning is not None,
                                  ms=int((time.monotonic() - started) * 1000))
         return meaning

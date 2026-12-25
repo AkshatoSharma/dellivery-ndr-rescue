@@ -108,13 +108,25 @@ The client sends at most 28 requests in any 60 seconds (the limit is 30), waits 
 ## Free and paid versions
 Same code, different settings.
 
-| | Free | Paid |
+| | Free | Paid (what we deploy) |
 |---|---|---|
-| Reader | Rules only (`LLM_PROVIDER=none`) | Rules plus LLM |
-| 109 hard conversations | 98 on the first run, 109 after fixes | Not measured yet |
-| LLM cost per rescue | ₹0 | Shown on the metrics page |
+| Server | Render free: sleeps after 15 idle minutes, about a minute to wake | Render paid, always on, $7 a month |
+| Database | SQLite, lost on every restart | SQLite on a 1 GB disk, $0.25 a month |
+| Reminders and retries | Stop while the server sleeps | Always run |
+| Fits | A quick demo | The pilot |
 
-The 109 score is no longer a fair test, because we fixed the rules after seeing the failures. The first run, 98 of 109 (90%), is the better guess for unseen messages.
+The LLM is a separate choice. We wrote 60 new messages after the rules were finished and ran them once each way:
+
+| | Rules only | Rules plus Gemini free |
+|---|---|---|
+| Right outcome, first run | 41 of 60 | 52 of 60 |
+| Wrong booking or return | 0 | 0 |
+| Extra time per message | None | 2.1 s on average, 6 s at worst |
+| Cost | ₹0 | ₹0, with a limit on calls per minute |
+
+So the LLM is on. When it is slow, full or down, the app goes on with the rules. After three failures in a row it is left alone for a minute. We then fixed the rules for some of the misses, so a new run on the same 60 messages is no longer a fair test.
+
+**Before real customers:** the free Gemini plan may use what we send to improve Google products. Addresses are never sent, and numbers and the first name are masked, but a real rollout should use a paid plan.
 
 ## Next steps
 Get the real delivery result, send the chat link through WhatsApp, move to Postgres, and review the messages that ended with "Could not understand the customer" every week.

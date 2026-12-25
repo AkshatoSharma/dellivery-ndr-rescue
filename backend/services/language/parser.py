@@ -83,6 +83,10 @@ def find_slot(text: str) -> str | None:
         if unit == "pm" or hour < 8:
             return "evening"
         return "morning"
+    m = AT_HOUR.search(text)
+    if m:
+        hour = int(m.group(1))
+        return "afternoon" if hour in (12, 1, 2, 3) else "evening" if hour < 8 else "morning"
     return "morning" if ANYTIME.search(text) else None
 
 

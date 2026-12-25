@@ -27,6 +27,7 @@ class Settings:
     llm_model: str = ""
     llm_api_key: str = ""
     llm_daily_cap: int = 2000
+    llm_timeout: float = 8.0            # seconds to wait before going on with the rules alone
     llm_input_price: float = 0.0        # USD per million tokens
     llm_output_price: float = 0.0
     usd_to_inr: float = 90.0

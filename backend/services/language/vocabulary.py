@@ -40,6 +40,7 @@ OPT_OUT = rx(
     r"(?:don't|dont|do not) send (?:me )?(?:any |more |any more )?(?:messages?|msgs?|texts?)",
     r"(?:don't|dont|do not) want (?:these|your|any|more|any more) (?:messages|msgs|texts)",
     r"band kar\w*(?: do| dijiye)? (?:ye |yeh |apne |aapke |sab |sare )*(?:message|msg|sms)s?", r"बंद कर[^ ]* (?:ये |यह |अपने )*(?:मैसेज|मेसेज|संदेश)",
+    r"take me off (?:your|the|this) (?:\w+ )?list", r"(?:don't|dont|do not|never) (?:want to |wanna )?hear from (?:you|this number)(?: again)?",
     r"remove (?:me|my number)", r"stop bhej~", r"(?:message|msg|sms)s? (?:bhejna |karna )?(?:band|bandh)",
     r"(?:message|msg|sms)s? (?:mat|na) (?:bhej|kar)~", r"(?:bhejna|bhejne) (?:band|bandh)",
     r"(?:मैसेज|मेसेज|संदेश)[^.।!?]{0,15}(?:बंद|मत|न भेज)~", r"भेजना बंद",
@@ -86,6 +87,7 @@ REFUSE_STRONG = rx(
 REFUSE_WEAK = rx(
     r"(?:don't|dont|do not|no longer) (?:want|need)", "not interested", "not needed", "not required", "(?:zaroo?rat|zarurat) nahin?",
     r"(?:nahin?|nhi|nai) (?:chah?iye|chahie|lena|lunga|lungi|loonga)", "(?:नहीं|नही) (?:चाहिए|चाहिये|लेना|लूं?गा|लूँगा|लूंगी)",
+    "(?:doosr[ie]|dusr[ie]) jagah se (?:le|kharid)~", "kahi?n aur se (?:le|kharid)~", "(?:दूसरी जगह|कहीं और|दुकान) से (?:खरीद|ले)~",
     "வேண்டாம்", "வேணாம்", "தேவையில்லை", "தேவை இல்லை", "vendam", "venam", "venaam")
 FAMILY = rx(r"(?:brother|sister|wife|husband|son|daughter|father|mother|mom|dad|bhai|behen|biwi|papa|"
             r"mummy|beta|beti)(?: ne)?(?: \w+)? (?:ordered|did|order kiya|mangaya|mangwaya)",
@@ -115,7 +117,7 @@ WANT = rx(
     "want", "need it", "send (?:it|again)", "deliver~", "redeliver~", "come", "chah?iye", "chahie",
     "bhej~", "aa ?jao", "le (?:lunga|lungi|loonga)", "de do", "rakh (?:lo|lunga)", "चाहिए", "भेज~",
     "आ जा~", "ले लूं?गा", "ले लूँगा", "வேண்டும்", "வேணும்", "அனுப்பு", "வாருங்கள்", "வாங்க", "venum", "anupp?u~")
-HUMAN = rx("human", "agent", "real person", "customer care", "manager", "supervisor", "(?:talk|speak) to (?:someone|a person|you)", "call me(?! (?:on|at|before|when|once))",
+HUMAN = rx("human", "agent", "real person", "customer care", "manager", "supervisor", "(?:talk|speak) (?:to|with) (?:someone|a person|you|staff|your staff|your team)", "phone (?:pe|par|pr) baat~", "call me(?! (?:on|at|before|when|once))",
            "call (?:karo|kijiye|kar do)", "baat kar(?:ni|na|o|wa|a)~", "executive", "representative", "to a person", "फोन कर~", "कॉल कर~", "बात कर~",
            "அழைக்கவும்", "கால் பண்ண", "பேச வேண்டும்")
 INFO = rx("who (?:is this|are you)", "what[a-z' ]{0,12} (?:order|parcel|item|product)", "which (?:order|parcel|item|product)", "what (?:order|parcel|item|product|is this)",
@@ -190,7 +192,7 @@ DATE_FORMS = re.compile(
 DATE_KO = re.compile(r"(?<!\d)(?<!flat )(?<!house )(?<!plot )(?<!no )(\d{1,2}) ?(?:ko|को)(?![a-z])")      # "25 ko"
 
 SLOT_WORDS = [
-    (rx("morning", "mornin", "mrng", "mrning", "subah?", "saver[ae]", "forenoon", "सुबह", "सवेरे", "காலை", "kaalai~"), "morning"),
+    (rx("morning", "mornin", "mrng", "mrning", "subah?", "saver[ae]", "forenoon", "first thing", "सुबह", "सवेरे", "காலை", "kaalai~"), "morning"),
     (rx("afternoon", "aftern?oon", "aftrnoon", "noon", "do?u?pah?a?r", "dopehar", "lunch", "दोपहर", "மதிய", "பிற்பகல்", "madhiyam"), "afternoon"),
     (rx("evening", "evng", "evning", "evenin", "eve", "night", "nite", "tonight", "shaa?m", "raat", "शाम", "रात", "மாலை", "இரவு", "சாயங்கால", "maalai~"), "evening"),
 ]
@@ -198,6 +200,7 @@ NOT_THAT_SLOT = re.compile("(?:" + "|".join(p.pattern for p, _ in SLOT_WORDS) + 
 ANYTIME = rx("any ?time", "whole day", "all day", "kabhi bhi", "कभी भी", "எப்போது வேண்டுமானாலும்", "எப்ப வேணாலும்")
 CLOCK = re.compile(r"(?<!\d)(\d{1,2})(?:[:.]\d{2})? ?(am|pm|baje|बजे|o'?clock|மணி)")
 TIME_RANGE = re.compile(r"between (\d{1,2}) ?(?:am|pm)? ?(?:and|to|-) ?\d{1,2}|(?<!\d)(\d{1,2}) ?(?:-|to|se) ?\d{1,2} ?(?:am|pm|baje|बजे)")
+AT_HOUR = re.compile(r"(?:at|after|before|by|till|until) (1[0-2]|[1-9])(?= *(?:$|[,.!?])| (?:tomorrow|today|kal|aaj|on|please|pls)(?![a-z]))")      # "Saturday before 11"
 BEFORE_NOON = re.compile(r"before (?:noon|lunch)|(?:dopahar|दोपहर) (?:se|से) (?:pehle|पहले)")
 GREETING = re.compile(r"good (?:morning|afternoon|evening|night)")
 

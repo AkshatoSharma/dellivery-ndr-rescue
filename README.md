@@ -50,7 +50,7 @@ POST /api/eval/conversations/{id}/messages   {"text": "..."}
 | G2 Settings per brand | Done |
 | Bonus: pincode check, Hindi and Tamil script | Done |
 | Bonus: voice call | Not built |
-| LLM reader (Gemini or Claude) | Built and tested with fake replies. Off by default |
+| LLM reader (Gemini or Claude) | Done with Gemini free, off by default. Claude is built but only tested with fake replies |
 | WhatsApp | Not built. Customers use a web chat link |
 
 ## Tests
@@ -59,20 +59,23 @@ POST /api/eval/conversations/{id}/messages   {"text": "..."}
 pytest                              # unit, agent, worker and web tests
 python -m scripts.eval_samples      # the 300 sample conversations
 python -m scripts.hard_cases        # 109 harder ones we wrote
+python -m scripts.hard_cases tests/fresh_cases.jsonl 6    # 60 newer ones, 6 seconds between LLM calls
 python -m scripts.live_check        # TMS client on the real sandbox
 python -m scripts.live_eval         # full chats through the hooks on the real sandbox (app must be running)
 ```
 
 | Test | Result |
 |---|---|
-| `pytest` | 386 passed |
+| `pytest` | 398 passed |
 | Sample conversations | 300/300 |
 | Hard conversations, first run | 98/109 |
 | Hard conversations, after fixes | 109/109 |
+| 60 newer conversations, first run, rules only | 41/60 |
+| 60 newer conversations, first run, with Gemini | 52/60 |
 | `live_check` on the real sandbox | 7/7 |
 | `live_eval` on the real sandbox | 9/9 |
 
-The rules were developed with the 300 samples in view, so the first hard run is the fairest score.
+The rules were developed with the 300 samples in view, so the first runs on hard and newer conversations are the fairest scores.
 
 ## Deploy
 

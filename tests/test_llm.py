@@ -107,3 +107,18 @@ def test_merge(signals, intent, evidence, check):
     s = Signals(**signals)
     merge(s, Meaning(intent, evidence))
     assert check(s)
+
+
+def test_a_failing_llm_is_left_alone_for_a_minute():
+    calls = []
+
+    def slow(request):
+        calls.append(1)
+        raise httpx.ReadTimeout("slow", request=request)
+
+    reader = LLMReader(Settings(llm_provider="gemini", llm_model="m", llm_api_key="k"), Store(), httpx.MockTransport(slow))
+    assert [reader.classify("c", "hello", "when") for _ in range(6)] == [None] * 6
+    assert len(calls) == 3
+    reader.resume_at = 0
+    reader.classify("c", "hello", "when")
+    assert len(calls) == 4
