@@ -82,7 +82,9 @@ flowchart TD
 The TMS returns the old result with a 200 if a key is reused with a different body. So the client also checks that the returned state is what we asked for.
 
 ## TMS limits
-The client sends at most 28 requests in any 60 seconds (the limit is 30), waits as long as `Retry-After` asks, and backs off on 5xx. New NDRs are added at the end of the list, so the poll reads the last two pages each minute, and a full sweep runs every 30 minutes. A customer waits at most about 20 seconds. After that we say the change is being saved, and the worker finishes it. After five failed rounds the desk gets it.
+The client sends at most 28 requests in any 60 seconds (the limit is 30), waits as long as `Retry-After` asks, and backs off on 5xx. New NDRs are added at the end of the list, so the poll reads the last two pages each minute, and a full sweep runs every 30 minutes. A customer waits at most about 20 seconds. After that we say the change is being saved, and the worker finishes it. The test hooks wait up to 90 seconds instead, because they must answer after the write. After five failed rounds the desk gets it.
+
+**Capacity:** a full booking needs about four TMS requests, so one key handles about seven bookings a minute. Extra chats wait in line. In a local load test, 30 chats at once on one key were all booked, none twice, but the last one took about four minutes. 50 chats at once on separate keys finished in 4 seconds, so the TMS limit is the bottleneck, not the app.
 
 ## Privacy and safety
 - The LLM never receives an address or a number longer than three digits. Emails and the first name are masked too. **Limit:** other names inside free text are not detected.

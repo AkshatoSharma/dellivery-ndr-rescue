@@ -1,4 +1,6 @@
 """Pages, security and the test hooks, through real HTTP requests."""
+import threading
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta
 
 import pytest
@@ -269,3 +271,32 @@ def test_throttle():
 def test_security_headers(site):
     headers = site.visitor().get("/").headers
     assert "frame-ancestors 'none'" in headers["content-security-policy"] and headers["x-content-type-options"] == "nosniff"
+
+
+def test_waiting_chats_do_not_freeze_the_site(site):
+    gate, waiting = threading.Event(), threading.Semaphore(0)
+
+    def slow_start(*_, **__):
+        waiting.release()
+        gate.wait(20)
+        return "x", []
+
+    site.agent.start = slow_start
+    with TestClient(site.app) as http, ThreadPoolExecutor(60) as pool:
+        jobs = [pool.submit(http.post, "/api/eval/conversations", json={"awb": "E1", "tms_api_key": "k"}) for _ in range(60)]
+        try:
+            assert all(waiting.acquire(timeout=5) for _ in range(60))
+            assert http.get("/health").status_code == 200
+        finally:
+            gate.set()
+        assert {job.result().status_code for job in jobs} == {200}
+
+
+@pytest.mark.parametrize("source,written", [("eval", ["reattempt"]), ("demo", [])])
+def test_hooks_wait_for_the_write_when_the_minute_is_full(site, source, written):
+    awb, cid, _ = site.chat(source=source)
+    site.agent.reply(cid, "tomorrow evening")
+    for _ in range(26):                                      # with the two reads of start(), the minute is used up
+        site.app.state.tms_for("own").get_shipment(awb)
+    site.agent.reply(cid, "yes")
+    assert site.fake.ships[awb]["timeline"] == written

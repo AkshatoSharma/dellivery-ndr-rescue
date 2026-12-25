@@ -4,6 +4,7 @@ import time
 from contextlib import asynccontextmanager
 from functools import lru_cache
 
+from anyio import to_thread
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
@@ -27,6 +28,7 @@ HEADERS = {
                                "frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
     "X-Content-Type-Options": "nosniff", "Referrer-Policy": "same-origin", "X-Robots-Tag": "noindex"}
 log = logging.getLogger("web")
+MAX_THREADS = 300      # a chat that waits for the TMS holds a thread; the default 40 let waiting chats freeze the site
 
 
 def create_app(settings: Settings, tms_for=None, now=ist_now) -> FastAPI:
@@ -38,6 +40,7 @@ def create_app(settings: Settings, tms_for=None, now=ist_now) -> FastAPI:
 
     @asynccontextmanager
     async def lifespan(_):
+        to_thread.current_default_thread_limiter().total_tokens = MAX_THREADS
         if settings.run_worker:
             worker.start()
         yield

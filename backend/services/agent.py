@@ -21,6 +21,7 @@ from backend.services.writer import WAITING, PlanFailed, PlanWriter
 
 MAX_CONFUSED = 3
 REPLY_SECONDS = 20
+EVAL_SECONDS = 90         # the test hooks must answer after the write is done, even across a full TMS minute
 FIRST_QUESTION = {"CUSTOMER_NOT_REACHABLE": "when", "FUTURE_DELIVERY_REQUESTED": "when",
                   "ADDRESS_ISSUE": "address", "COD_NOT_READY": "prepaid", "CUSTOMER_REFUSED": "choice"}
 SHIPMENT_STATUS = {"open": "talking", "returned": "returned", "closed": "closed", "opted_out": "opted_out"}
@@ -91,7 +92,7 @@ class Agent:
             if st["status"] == "opted_out":
                 return []
             signals = self._read(chat, text)
-            with chat.tms.time_limit(REPLY_SECONDS):
+            with chat.tms.time_limit(EVAL_SECONDS if chat.source == "eval" else REPLY_SECONDS):
                 return self._send(chat, self._decide(chat, signals, text))
 
     def remind(self, cid: str) -> list[str]:
