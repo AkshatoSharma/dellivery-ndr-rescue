@@ -47,3 +47,14 @@ def test_a_booked_customer_hears_the_booking_not_the_question(lang, text):
 
 def test_link_checkers_may_use_head():
     assert Site().visitor().head("/").status_code == 200
+
+
+def test_the_order_card_follows_the_payment_change():
+    site = Site()
+    _, cid, token = site.chat("COD_NOT_READY")
+    browser = site.visitor("desk")
+    assert ">on delivery<" in browser.get(f"/c/{token}").text
+    site.agent.reply(cid, "I will pay online")
+    assert not browser.get(f"/c/{token}/messages").json()["online"]          # not before the customer confirms
+    site.agent.reply(cid, "yes")
+    assert ">to pay online<" in browser.get(f"/c/{token}").text and browser.get(f"/c/{token}/messages").json()["online"]

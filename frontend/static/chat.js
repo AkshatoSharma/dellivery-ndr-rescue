@@ -24,6 +24,7 @@ function show(data) {
     log.append(bubble(message));
     last = message.id;
   }
+  if (data.online) document.getElementById("pay").textContent = "to pay online";
   replies.replaceChildren(...data.buttons.map((text) => {
     const button = document.createElement("button");
     button.type = "button";

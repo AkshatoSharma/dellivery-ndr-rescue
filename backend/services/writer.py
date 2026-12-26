@@ -68,6 +68,7 @@ class PlanWriter:
             text = say("done_address", lang)
         elif action == "prepaid":
             del plan["prepaid"]
+            st["facts"]["online"] = True
             text = say("done_prepaid", lang, link=ship.get("payment_link") or "")
         elif action == "reattempt":
             detail = {"day": plan["day"], "slot": plan["slot"]}

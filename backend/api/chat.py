@@ -75,4 +75,5 @@ def _view(request: Request, cid: str, after: int) -> dict:
     st = state.store.conversation(cid)["state"]
     return {"messages": [{"id": m["id"], "sender": m["sender"], "text": m["text"], "time": clock(m["at"])}
                          for m in state.store.messages(cid, after)],
-            "buttons": quick_replies(st, state.agent.now()), "closed": st["status"] == "opted_out"}
+            "buttons": quick_replies(st, state.agent.now()), "closed": st["status"] == "opted_out",
+            "online": bool(st["facts"].get("online"))}

@@ -3,7 +3,7 @@
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{{ facts.brand }} delivery</title><link rel="icon" href="/static/favicon.svg"><link rel="stylesheet" href="/static/app.css"></head>
 <body data-url="/c/{{ token }}/messages"><div class="phone">
   <header><span class="logo" aria-hidden="true">{{ facts.brand[0] }}</span><div><h1>{{ facts.brand }} delivery</h1><div style="font-size: 14px; color: #d6ebe5">by Dellivery</div></div></header>
-  <div class="order">{{ icon("box") }}<div><strong>{{ facts.item }}</strong><div style="font-size: 14px; color: #44534f">₹{{ facts.amount }} on delivery</div></div></div>
+  <div class="order">{{ icon("box") }}<div><strong>{{ facts.item }}</strong><div style="font-size: 14px; color: #44534f">₹{{ facts.amount }} <span id="pay">{{ "to pay online" if facts.online else "on delivery" }}</span></div></div></div>
   <main class="log" id="log" aria-live="polite" aria-label="Conversation"><div class="pill">Your delivery chat</div></main>
   <div class="replies" id="replies"></div>
   {% if can_write %}<form class="composer" id="composer"><label class="hidden-label" for="text">Message</label><input id="text" maxlength="1000" placeholder="Type a message" autocomplete="off"><button aria-label="Send">{{ icon("send") }}</button></form>{% else %}<p class="pill" style="margin: 0 0 16px">Read only. Reply from the inbox.</p>{% endif %}
