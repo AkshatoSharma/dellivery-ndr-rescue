@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 640" width="1200" height="640" role="img" aria-labelledby="t d" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif">
+<title id="t">System architecture</title><desc id="d">Customers, the ops desk and automated tests talk to one server. The server reads and writes the Dellivery TMS, keeps its data in SQLite, and may ask Gemini what a masked message means.</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#54706a"/></marker></defs>
+<rect x="1" y="1" width="1198" height="638" rx="18" fill="#fbfdfc" stroke="#d5e2de"/>
+<text x="40" y="50" font-size="24" fill="#12332d" font-weight="700" text-anchor="start">Architecture</text>
+<text x="1160" y="50" font-size="15" fill="#54706a" font-weight="400" text-anchor="end">One server, one database, one rule: no write without a clear yes</text>
+<rect x="40" y="130" width="200" height="92" rx="12" fill="#e6effb" stroke="#3b74c4" stroke-width="1.6"/>
+<text x="140.0" y="163.0" font-size="17" fill="#12332d" font-weight="650" text-anchor="middle">Customer</text>
+<text x="140.0" y="184.0" font-size="14" fill="#54706a" font-weight="400" text-anchor="middle">web chat</text>
+<text x="140.0" y="203.0" font-size="14" fill="#54706a" font-weight="400" text-anchor="middle">4 languages</text>
+<rect x="40" y="280" width="200" height="92" rx="12" fill="#e6effb" stroke="#3b74c4" stroke-width="1.6"/>
+<text x="140.0" y="313.0" font-size="17" fill="#12332d" font-weight="650" text-anchor="middle">Ops desk and admin</text>
+<text x="140.0" y="334.0" font-size="14" fill="#54706a" font-weight="400" text-anchor="middle">inbox, take over,</text>
+<text x="140.0" y="353.0" font-size="14" fill="#54706a" font-weight="400" text-anchor="middle">metrics, brands</text>
+<rect x="40" y="430" width="200" height="92" rx="12" fill="#e6effb" stroke="#3b74c4" stroke-width="1.6"/>
+<text x="140.0" y="472.5" font-size="17" fill="#12332d" font-weight="650" text-anchor="middle">Automated tests</text>
+<text x="140.0" y="493.5" font-size="14" fill="#54706a" font-weight="400" text-anchor="middle">test hooks, no login</text>
+<rect x="330" y="90" width="560" height="520" rx="16" fill="#f1f7f5" stroke="#c5d8d2" stroke-width="1.4"/>
+<text x="350" y="120" font-size="15" fill="#54706a" font-weight="650" text-anchor="start">FastAPI server on Render</text>
+<rect x="370" y="140" width="480" height="82" rx="12" fill="#e3f4ee" stroke="#1f8f74" stroke-width="1.6"/>
+<text x="610.0" y="177.5" font-size="17" fill="#12332d" font-weight="650" text-anchor="middle">Agent</text>
+<text x="610.0" y="198.5" font-size="14" fill="#54706a" font-weight="400" text-anchor="middle">asks the next question, shows the plan, waits for a yes</text>
+<rect x="370" y="280" width="225" height="92" rx="12" fill="#e3f4ee" stroke="#1f8f74" stroke-width="1.6"/>
+<text x="482.5" y="313.0" font-size="17" fill="#12332d" font-weight="650" text-anchor="middle">Rules reader</text>
+<text x="482.5" y="334.0" font-size="14" fill="#54706a" font-weight="400" text-anchor="middle">dates, slots, address,</text>
+<text x="482.5" y="353.0" font-size="14" fill="#54706a" font-weight="400" text-anchor="middle">STOP, return</text>
+<rect x="625" y="280" width="225" height="92" rx="12" fill="#e3f4ee" stroke="#1f8f74" stroke-width="1.6"/>
+<text x="737.5" y="313.0" font-size="17" fill="#12332d" font-weight="650" text-anchor="middle">Safe writer</text>
+<text x="737.5" y="334.0" font-size="14" fill="#54706a" font-weight="400" text-anchor="middle">saves the decision first,</text>
+<text x="737.5" y="353.0" font-size="14" fill="#54706a" font-weight="400" text-anchor="middle">books only once</text>
+<rect x="370" y="430" width="225" height="72" rx="12" fill="#e3f4ee" stroke="#1f8f74" stroke-width="1.6"/>
+<text x="482.5" y="462.5" font-size="17" fill="#12332d" font-weight="650" text-anchor="middle">Worker</text>
+<text x="482.5" y="483.5" font-size="14" fill="#54706a" font-weight="400" text-anchor="middle">polls, reminds, retries</text>
+<rect x="625" y="430" width="225" height="72" rx="12" fill="#fdf1dc" stroke="#c98a1b" stroke-width="1.6"/>
+<text x="737.5" y="462.5" font-size="17" fill="#12332d" font-weight="650" text-anchor="middle">SQLite on a disk</text>
+<text x="737.5" y="483.5" font-size="14" fill="#54706a" font-weight="400" text-anchor="middle">chats, timeline, writes</text>
+<rect x="980" y="280" width="180" height="92" rx="12" fill="#f0eafa" stroke="#7d5bbe" stroke-width="1.6"/>
+<text x="1070.0" y="313.0" font-size="17" fill="#12332d" font-weight="650" text-anchor="middle">Dellivery TMS</text>
+<text x="1070.0" y="334.0" font-size="14" fill="#54706a" font-weight="400" text-anchor="middle">orders, slots,</text>
+<text x="1070.0" y="353.0" font-size="14" fill="#54706a" font-weight="400" text-anchor="middle">payment, returns</text>
+<rect x="980" y="135" width="180" height="92" rx="12" fill="#ffffff" stroke="#b9cbc6" stroke-width="1.6" stroke-dasharray="6 5"/>
+<text x="1070.0" y="168.0" font-size="17" fill="#12332d" font-weight="650" text-anchor="middle">Gemini</text>
+<text x="1070.0" y="189.0" font-size="14" fill="#54706a" font-weight="400" text-anchor="middle">names the meaning,</text>
+<text x="1070.0" y="208.0" font-size="14" fill="#54706a" font-weight="400" text-anchor="middle">never decides</text>
+<path d="M240 176 L368 176" fill="none" stroke="#54706a" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#a)" marker-start="url(#a)"/>
+<path d="M240 326 L300 326 L300 196 L368 196" fill="none" stroke="#54706a" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#a)" marker-start="url(#a)"/>
+<path d="M240 476 L320 476 L320 212 L368 212" fill="none" stroke="#54706a" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#a)" marker-start="url(#a)"/>
+<path d="M482 222 L482 278" fill="none" stroke="#54706a" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#a)" marker-start="url(#a)"/>
+<path d="M737 222 L737 278" fill="none" stroke="#54706a" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#a)"/>
+<text x="748" y="256" font-size="13.5" fill="#54706a" font-weight="500" text-anchor="start">after a yes</text>
+<path d="M850 181 L978 181" fill="none" stroke="#54706a" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#a)" marker-start="url(#a)" stroke-dasharray="6 5"/>
+<text x="914" y="170" font-size="13.5" fill="#54706a" font-weight="500" text-anchor="middle">masked text</text>
+<path d="M850 326 L978 326" fill="none" stroke="#54706a" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#a)" marker-start="url(#a)"/>
+<text x="914" y="315" font-size="13.5" fill="#54706a" font-weight="500" text-anchor="middle">30 a minute</text>
+<path d="M737 372 L737 428" fill="none" stroke="#54706a" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#a)" marker-start="url(#a)"/>
+<path d="M595 466 L623 466" fill="none" stroke="#54706a" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#a)" marker-start="url(#a)"/>
+<path d="M482 502 L482 560 L1070 560 L1070 374" fill="none" stroke="#54706a" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#a)" marker-start="url(#a)"/>
+<text x="665" y="550" font-size="13.5" fill="#54706a" font-weight="500" text-anchor="middle">new failed deliveries, every minute</text>
+</svg>

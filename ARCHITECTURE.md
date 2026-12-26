@@ -2,22 +2,10 @@
 
 One Python process serves the pages, runs the agent and polls the TMS. One SQLite file holds the data.
 
-```mermaid
-flowchart LR
-  C[Customer web chat] --> API[FastAPI]
-  D[Ops console] --> API
-  J[Test hooks] --> API
-  API --> A[Agent]
-  A --> R[Rules reader]
-  A -. masked text .-> L[LLM reader, optional]
-  A --> W[Plan writer]
-  W --> T[TMS client]
-  K[Worker: poll, contact, remind, retry] --> A
-  K --> T
-  T <--> TMS[(Dellivery TMS)]
-  A --> DB[(SQLite)]
-  W --> DB
-```
+![Architecture: customers, desk and tests talk to one server, which writes safely to the TMS](docs/images/architecture.svg)
+
+- **Blue:** who uses it. **Green:** our code. **Yellow:** our data. **Purple:** Dellivery's system.
+- The dashed line is optional. If Gemini is slow or down, the rules go on alone.
 
 ## How one message is handled
 

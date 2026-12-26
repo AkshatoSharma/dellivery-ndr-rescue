@@ -4,17 +4,7 @@ When a delivery fails, this app asks the customer what to do, in English, Hingli
 
 **Live app:** [add link] · [Discovery note](docs/discovery.md) · [Architecture](ARCHITECTURE.md) · [AI log](docs/AI_LOG.md)
 
-```mermaid
-flowchart LR
-  F[Delivery fails] --> P[App reads it from the TMS]
-  P --> C[Chat with the customer in their language]
-  C --> Q{Clear yes to the exact plan?}
-  Q -- yes --> W[Write to the TMS, once]
-  Q -- no --> C
-  C -- no reply after one reminder, or not understood --> D[Ops desk takes over]
-  D --> W
-  W --> T[Timeline and metrics]
-```
+![How one delivery is rescued](docs/images/flow.svg)
 
 **A typical chat**
 
