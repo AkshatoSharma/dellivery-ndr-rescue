@@ -14,10 +14,10 @@ def merge(s: Signals, meaning: Meaning | None) -> str:
     intent = meaning.intent
     sure_delivery = bool(s.day and s.slot)
 
-    if (s.refuse and intent == "deliver") or (intent == "refuse" and (s.day or s.prepaid)):
+    if (s.refuse and intent == "deliver") or (intent == "refuse" and s.day):
         s.conflict = True
         return "readers disagree: deliver or return?"
-    if sure_delivery or s.refuse or s.prepaid:
+    if sure_delivery or s.refuse or s.prepaid or s.fix_address:
         return "rules were sure"
     if intent == "off_topic":
         s.day, s.want = None, False

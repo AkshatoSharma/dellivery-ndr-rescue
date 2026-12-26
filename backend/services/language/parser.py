@@ -124,7 +124,7 @@ def find_address(raw: str, pin: str | None, cities: tuple) -> tuple:
     if pin:
         spaced = " ?".join(pin)
         text = re.sub(rf"(?:{PIN_CUE}[^\d,]{{0,20}})?(?<!\d){spaced}(?!\d)(?: ?(?:hai|है))?", ", ", text, flags=re.I)
-    text = PIN_EITHER.sub(", ", text)
+    text = AND_PAYMENT.sub(", ", PIN_EITHER.sub(", ", text))
     text = PHONE.sub(" ", text)
     text = re.sub(r"\b(no|h|st|rd|opp|apt|dr|flr|bldg)\.", r"\1 ", text, flags=re.I)
     text = re.sub(r"\s+(?=(?:near|opposite|opp|behind|landmark|next to|in front of|beside|close to)\b)", ", ", text, flags=re.I)
@@ -133,6 +133,9 @@ def find_address(raw: str, pin: str | None, cities: tuple) -> tuple:
         seg = TAIL.sub("", LEAD.sub("", re.sub(r"\s+", " ", seg).strip(" -"))).strip(" -")
         seg = LEAD.sub("", TIME_LAST.sub("", TIME_FIRST.sub("", seg)).strip(" -"))
         if not seg or _only_time(clean(seg)):
+            continue
+        about_money = PREPAID.search(clean(seg)) or PAYMENT.search(clean(seg)) or CASH.search(clean(seg))
+        if about_money and not re.search(r"\d", seg) and not ADDRESS_CUE.search(clean(seg)):
             continue
         if re.fullmatch("landmark|near|लैंडमार्क", clean(seg)):       # "Landmark: opposite the mall"
             continue
@@ -182,6 +185,7 @@ class Signals:
     conflict: bool = False           # the two readers disagree
     maybe_refuse: bool = False       # only the LLM thinks so: we ask
     maybe_stop: bool = False
+    fix_address: bool = False        # wants another address, but has not typed it yet
     address_ok: bool = False
     address_word: bool = False
     skip: bool = False
@@ -235,8 +239,12 @@ def understand(raw: str, today: date, expecting: str | None = None) -> Signals:
     s.discount = bool(DISCOUNT.search(text))
     s.already_paid = bool(ALREADY_PAID.search(text))
     s.prepaid = bool(_mentions(text, [(PREPAID, True)])) and not s.already_paid
+    switches = FROM_CASH.search(text) or (PAYMENT.search(text) and SWITCH.search(text) and not CASH.search(text))
+    if switches and not (s.already_paid or NOT_WRONG.search(text)):
+        s.prepaid = True                                  # "change my payment": the only change we offer is to online
     s.thanks, s.human, s.info = (bool(p.search(text)) for p in (THANKS, HUMAN, INFO))
     s.address_ok, s.address_word = bool(ADDRESS_OK.search(text)), bool(ADDRESS_WORD.search(text))
+    s.fix_address = bool(s.address_word and not s.address_ok and (SWITCH.search(text) or WRONG.search(text)) and not NOT_WRONG.search(text))
     s.skip = bool(SKIP.search(text)) and not re.search(r"\d", text)
     s.cash = bool(CASH.search(text)) and not NO_CASH.search(text)
     s.change, s.place = bool(CHANGE.search(text)), bool(PLACE.search(text))

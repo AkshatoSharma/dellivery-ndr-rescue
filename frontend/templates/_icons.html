@@ -9,8 +9,9 @@
 {% macro chip(status) %}<span class="chip {{ STATUS[status][1] }}">{{ STATUS[status][0] }}</span>{% endmacro %}
 {% macro test_ndr_dialog(action) %}
 <dialog id="test-ndr" aria-labelledby="test-title"><form method="post" action="{{ action }}" class="stack">
-  <h2 id="test-title">Create a test delivery</h2>
+  <h2 id="test-title">Start a customer chat</h2>
+  <p>Pick why the delivery failed. The order is only a test.</p>
   <label class="field">Why did it fail?<select name="reason">{% for key, name in REASONS.items() %}<option value="{{ key }}">{{ name }}</option>{% endfor %}</select></label>
   <label class="field">Customer's language<select name="language">{% for key, name in LANGUAGES.items() %}<option value="{{ key }}"{% if key == "hinglish" %} selected{% endif %}>{{ name }}</option>{% endfor %}</select></label>
-  <div class="row" style="justify-content: flex-end"><button type="button" class="btn" data-close>Cancel</button><button class="btn main">Create</button></div>
+  <div class="row" style="justify-content: flex-end"><button type="button" class="btn" data-close>Cancel</button><button class="btn main">Open chat</button></div>
 </form></dialog>{% endmacro %}

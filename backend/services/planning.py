@@ -53,21 +53,33 @@ def show_day(plan: dict, lang: str) -> str:
     return day_name(date.fromisoformat(plan["day"]), lang)
 
 
+def _show_address(a: dict, lang: str) -> str:
+    line = hide_house_number(a["line1"]) if a.get("on_file") else a["line1"]
+    return say("plan_address", lang, address=", ".join(x for x in (line, a.get("landmark"), a["city"], a["pincode"]) if x))
+
+
+def _show_extras(st: dict, lang: str) -> list[str]:
+    """Payment and slot, as the customer will read them."""
+    plan, parts = st["plan"], []
+    if "prepaid" in plan:
+        parts.append(say("plan_prepaid", lang, amount=st["facts"]["amount"]))
+    if "day" in plan and "slot" in plan:
+        parts.append(say("plan_slot", lang, day=show_day(plan, lang), slot=SLOTS[lang][plan["slot"]]))
+    return parts
+
+
+def ask_address(st: dict, lang: str) -> str:
+    """Ask for the address, and first repeat what else we understood, so the customer knows we heard it."""
+    parts = _show_extras(st, lang)
+    return (say("noted", lang, plan="; ".join(parts)) + " " if parts else "") + say("ask_address", lang)
+
+
 def question(st: dict, lang: str) -> str:
     """The question we are waiting on, so an off-topic message can be steered back to it."""
     plan, waiting = st["plan"], st["awaiting"]
     if waiting == "confirm":
-        parts = []
-        if "address" in plan:
-            a = plan["address"]
-            line = hide_house_number(a["line1"]) if a.get("on_file") else a["line1"]
-            shown = ", ".join(x for x in (line, a.get("landmark"), a["city"], a["pincode"]) if x)
-            parts.append(say("plan_address", lang, address=shown))
-        if "prepaid" in plan:
-            parts.append(say("plan_prepaid", lang, amount=st["facts"]["amount"]))
-        if "day" in plan:
-            parts.append(say("plan_slot", lang, day=show_day(plan, lang), slot=SLOTS[lang][plan["slot"]]))
-        text = say("confirm", lang, plan="; ".join(parts))
+        parts = [] if "address" not in plan else [_show_address(plan["address"], lang)]
+        text = say("confirm", lang, plan="; ".join(parts + _show_extras(st, lang)))
         if "address" in plan and "landmark" not in plan["address"]:
             text += " " + say("landmark_hint", lang)
         return text

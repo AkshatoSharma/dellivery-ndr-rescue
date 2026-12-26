@@ -15,7 +15,7 @@ from backend.services.language.parser import Signals, understand
 from backend.services.language.replies import say
 from backend.services.masking import is_private, mask
 from backend.services.merge import merge
-from backend.services.planning import PIN_CITY, fit_date, ist_now, plan_actions, question
+from backend.services.planning import ask_address, PIN_CITY, fit_date, ist_now, plan_actions, question
 from backend.services.tms import TMSClient, TMSError
 from backend.services.writer import WAITING, PlanFailed, PlanWriter
 
@@ -54,12 +54,14 @@ class Agent:
 
     # ---- entry points
 
-    def start(self, tms_key: str, awb: str, source: str = "live", greet: bool = True) -> tuple[str, list[str]] | None:
+    def start(self, tms_key: str, awb: str, source: str = "live", greet: bool = True, act_as: tuple | None = None) -> tuple[str, list[str]] | None:
         tms = self.tms_for(tms_key)
         with self.lock(awb), tms.time_limit(EVAL_START_SECONDS if source == "eval" else REPLY_SECONDS):
             ndr = tms.get_ndr(awb)
             if ndr is None:
                 return None
+            if act_as:                                    # a demo on an older test order: use the visitor's choices
+                ndr = {**ndr, "reason_code": act_as[0], "customer": {**ndr["customer"], "preferred_language": act_as[1]}}
             ship = tms.get_shipment(awb)
             self.store.add_shipment(ndr, source)
             lang, reason = ndr["customer"].get("preferred_language"), ndr["reason_code"]
@@ -216,6 +218,11 @@ class Agent:
                 return first + self._count(chat, say("ask_address", lang))
 
         changed = self._collect(st, s, text)
+        if s.fix_address and "address" not in st["plan"] and not s.landmark:
+            again = st["awaiting"] == "address" and not changed
+            st.update(awaiting="address", asked_address=True)
+            self._fit(st["plan"])
+            return first + (self._count(chat, ask_address(st, lang)) if again else [ask_address(st, lang)])
         if changed and not st["plan"]:                    # cash again: nothing is left to confirm
             st.update(status="open", awaiting="when", confused=0)
             return first + [question(st, lang)]
@@ -325,8 +332,9 @@ class Agent:
 
         address = plan.get("address")
         if address is None and st["reason"] == "ADDRESS_ISSUE" and not st["asked_address"]:
+            self._fit(plan)
             st["asked_address"], st["awaiting"] = True, "address"     # a new slot alone would fail again
-            return [say("ask_address", lang)]
+            return [ask_address(st, lang)]
         if address is not None:
             st["asked_address"] = True
             problem = self._check_pincode(chat, address)
@@ -343,12 +351,17 @@ class Agent:
                     return [say("ask_city", lang)]
                 address["city"] = known
 
-        note = None
-        if "day" in plan:
-            day, note = fit_date(date.fromisoformat(plan["day"]), plan.get("slot", "evening"), self.now())
-            plan["day"] = day.isoformat()
+        note = self._fit(plan)
         st["awaiting"] = "when" if ("day" in plan) != ("slot" in plan) else "confirm"
         return [" ".join(([say(note, lang)] if note else []) + [question(st, lang)])]
+
+    def _fit(self, plan: dict) -> str | None:
+        """Move the day to one we can book. Returns the reason, if we had to."""
+        if "day" not in plan:
+            return None
+        day, note = fit_date(date.fromisoformat(plan["day"]), plan.get("slot", "evening"), self.now())
+        plan["day"] = day.isoformat()
+        return note
 
     @staticmethod
     def _check_pincode(chat: Chat, address: dict) -> str | None:

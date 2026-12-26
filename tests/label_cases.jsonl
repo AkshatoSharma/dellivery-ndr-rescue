@@ -1,0 +1,60 @@
+{"lang": "en", "asked": "when", "text": "I'm stuck at work till late, so maybe after dinner time", "labels": ["deliver"]}
+{"lang": "en", "asked": "when", "text": "The guard can keep it if I'm out", "labels": ["deliver"]}
+{"lang": "en", "asked": "when", "text": "You can drop it whenever you like, someone is always in", "labels": ["deliver"]}
+{"lang": "en", "asked": "choice", "text": "On second thought, I'll keep it", "labels": ["deliver"]}
+{"lang": "en", "asked": "when", "text": "Found a better one at the shop, please don't bother", "labels": ["refuse"]}
+{"lang": "en", "asked": "choice", "text": "It's a duplicate, I already have one from last week", "labels": ["refuse"]}
+{"lang": "en", "asked": "when", "text": "This was a prank by my cousin, nobody here needs it", "labels": ["refuse"]}
+{"lang": "en", "asked": "prepaid", "text": "Can I settle this with my phone instead of notes?", "labels": ["pay_online"]}
+{"lang": "en", "asked": "prepaid", "text": "The amount got debited from my bank last night", "labels": ["already_paid"]}
+{"lang": "en", "asked": "when", "text": "Is there anybody real I could speak with", "labels": ["wants_human"]}
+{"lang": "en", "asked": "when", "text": "I've had enough of this bot, put someone on the line", "labels": ["wants_human"]}
+{"lang": "en", "asked": "when", "text": "Worst courier on the planet, absolute clowns", "labels": ["abuse"]}
+{"lang": "en", "asked": "when", "text": "Your buzzing is driving me mad, quit pinging me", "labels": ["opt_out"]}
+{"lang": "en", "asked": "when", "text": "Kindly erase my number from your system", "labels": ["opt_out"]}
+{"lang": "en", "asked": "when", "text": "Which stock should I buy this week?", "labels": ["off_topic"]}
+{"lang": "en", "asked": "when", "text": "Write me a python loop please", "labels": ["off_topic"]}
+{"lang": "en", "asked": "when", "text": "What exactly is inside this box?", "labels": ["asks_info"]}
+{"lang": "en", "asked": "when", "text": "Remind me what the total comes to", "labels": ["asks_info"]}
+{"lang": "en", "asked": "prepaid", "text": "Knock something off the price and we have a deal", "labels": ["discount"]}
+{"lang": "en", "asked": "confirm_rto", "text": "The delivery fellow was so impolite last time", "labels": ["abuse", "unclear", "off_topic"]}
+{"lang": "hinglish", "asked": "when", "text": "office se nikalte nikalte der ho jaati hai, uske baad hi aana", "labels": ["deliver"]}
+{"lang": "hinglish", "asked": "when", "text": "padosi ko pakda dena, main bahar hoon", "labels": ["deliver"]}
+{"lang": "hinglish", "asked": "choice", "text": "chalo theek hai rakh leta hoon", "labels": ["deliver"]}
+{"lang": "hinglish", "asked": "when", "text": "ab man nahi hai, kisi aur ko de do", "labels": ["refuse"]}
+{"lang": "hinglish", "asked": "choice", "text": "size chhota nikla pichhli baar, isko bhi nahi rakhunga", "labels": ["refuse"]}
+{"lang": "hinglish", "asked": "when", "text": "galti se click ho gaya tha, mujhe chahiye hi nahi tha", "labels": ["refuse"]}
+{"lang": "hinglish", "asked": "prepaid", "text": "note nahi hain mere paas, scan karke de dunga", "labels": ["pay_online"]}
+{"lang": "hinglish", "asked": "prepaid", "text": "paisa to kab ka kat chuka hai mere khate se", "labels": ["already_paid"]}
+{"lang": "hinglish", "asked": "when", "text": "kisi bade sahab se baat karwao", "labels": ["wants_human"]}
+{"lang": "hinglish", "asked": "when", "text": "tum log bilkul kaamchor ho", "labels": ["abuse"]}
+{"lang": "hinglish", "asked": "when", "text": "roz roz tang karte ho, ab ek bhi message aaya to dekh lena", "labels": ["opt_out", "abuse"]}
+{"lang": "hinglish", "asked": "when", "text": "mera number apni list se hata do", "labels": ["opt_out"]}
+{"lang": "hinglish", "asked": "when", "text": "biryani ki recipe bata", "labels": ["off_topic"]}
+{"lang": "hinglish", "asked": "when", "text": "ye kisne bheja hai aur kya cheez hai", "labels": ["asks_info"]}
+{"lang": "hinglish", "asked": "prepaid", "text": "thoda sasta kar do to le lete hain", "labels": ["discount"]}
+{"lang": "hi", "asked": "when", "text": "शादी में गया हूँ, लौटकर बताता हूँ कब लाना है", "labels": ["deliver"]}
+{"lang": "hi", "asked": "when", "text": "गार्ड के पास छोड़ देना", "labels": ["deliver"]}
+{"lang": "hi", "asked": "choice", "text": "अच्छा रख लेता हूँ इसे", "labels": ["deliver"]}
+{"lang": "hi", "asked": "when", "text": "अब मेरे किसी काम का नहीं है यह", "labels": ["refuse"]}
+{"lang": "hi", "asked": "choice", "text": "बच्चे ने गलती से मंगा लिया था, हमें नहीं रखना", "labels": ["refuse"]}
+{"lang": "hi", "asked": "prepaid", "text": "नोट नहीं हैं, मोबाइल से दे दूँ?", "labels": ["pay_online"]}
+{"lang": "hi", "asked": "prepaid", "text": "मेरे खाते से रकम कट चुकी है", "labels": ["already_paid"]}
+{"lang": "hi", "asked": "when", "text": "किसी अधिकारी से मिलवाइए", "labels": ["wants_human"]}
+{"lang": "hi", "asked": "when", "text": "आप लोग निहायत लापरवाह और बदतमीज़ हैं", "labels": ["abuse"]}
+{"lang": "hi", "asked": "when", "text": "मेरा नंबर अपनी सूची से हटा दीजिए", "labels": ["opt_out"]}
+{"lang": "hi", "asked": "when", "text": "आज सोने का भाव क्या है", "labels": ["off_topic"]}
+{"lang": "hi", "asked": "when", "text": "इसमें क्या सामान है", "labels": ["asks_info"]}
+{"lang": "hi", "asked": "prepaid", "text": "थोड़ा सस्ता कर दो तो ले लेंगे", "labels": ["discount"]}
+{"lang": "ta", "asked": "when", "text": "வேலை முடிந்து வந்த பிறகு கொண்டு வாருங்கள்", "labels": ["deliver"]}
+{"lang": "ta", "asked": "when", "text": "பக்கத்து வீட்டில் கொடுத்துவிடுங்கள்", "labels": ["deliver"]}
+{"lang": "ta", "asked": "choice", "text": "பரவாயில்லை, நானே வைத்துக்கொள்கிறேன்", "labels": ["deliver"]}
+{"lang": "ta", "asked": "when", "text": "இதனால் எனக்கு இப்போது பயன் இல்லை, எடுத்துச் செல்லுங்கள்", "labels": ["refuse"]}
+{"lang": "ta", "asked": "choice", "text": "தவறுதலாக ஆர்டர் ஆகிவிட்டது, எனக்கு அவசியமில்லை", "labels": ["refuse"]}
+{"lang": "ta", "asked": "prepaid", "text": "சில்லறை இல்லை, மொபைலில் அனுப்பலாமா", "labels": ["pay_online"]}
+{"lang": "ta", "asked": "prepaid", "text": "என் கணக்கில் இருந்து பணம் ஏற்கனவே எடுக்கப்பட்டது", "labels": ["already_paid"]}
+{"lang": "ta", "asked": "when", "text": "உங்கள் மேலாளரிடம் பேச வேண்டும்", "labels": ["wants_human"]}
+{"lang": "ta", "asked": "when", "text": "நீங்கள் எல்லாம் சோம்பேறிகள்", "labels": ["abuse"]}
+{"lang": "ta", "asked": "when", "text": "இனிமேல் எனக்கு எதுவும் அனுப்பாதீர்கள்", "labels": ["opt_out"]}
+{"lang": "ta", "asked": "when", "text": "இன்று தங்கம் விலை என்ன", "labels": ["off_topic"]}
+{"lang": "ta", "asked": "when", "text": "இதில் என்ன பொருள் இருக்கிறது", "labels": ["asks_info"]}

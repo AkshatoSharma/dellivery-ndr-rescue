@@ -1,6 +1,5 @@
 """Login, logout and the one-click demo."""
 import random
-import uuid
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Form, HTTPException, Request
@@ -73,8 +72,8 @@ def create_test_chat(request: Request, reason: str, language: str) -> str:
     try:
         tms = state.tms_for(state.settings.tms_api_key)
         with tms.time_limit(REPLY_SECONDS):
-            ndr = tms.create_test_ndr(reason, language, random.choice(NAMES), str(uuid.uuid4()))
-            return state.agent.start(state.settings.tms_api_key, ndr["awb"], source="demo")[0]
+            awb, new = state.test_orders.get(tms, reason, language, random.choice(NAMES))
+            return state.agent.start(state.settings.tms_api_key, awb, source="demo", act_as=None if new else (reason, language))[0]
     except TMSError:
         raise HTTPException(503, "The TMS is not answering right now. Please try again.")
 

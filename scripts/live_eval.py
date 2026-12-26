@@ -2,7 +2,8 @@
 
     APP_URL=https://your-app python -m scripts.live_eval      (default: http://127.0.0.1:8000)
 
-Creates its own test NDRs with the key in .env. Takes a few minutes because of the TMS rate limit.
+Creates its own test NDRs with the key in .env. If the sandbox cannot make any, it reuses the ones we
+made earlier, and leaves out the return and STOP cases so that those orders stay usable. Takes a few minutes because of the TMS rate limit.
 """
 import os
 import uuid
@@ -12,7 +13,8 @@ import httpx
 
 from backend.config import Settings
 from backend.services.planning import fit_date, ist_now
-from backend.services.tms import TMSClient
+from backend.services.sandbox import OURS
+from backend.services.tms import TMSClient, TMSError
 
 TOMORROW = str(fit_date(ist_now().date() + timedelta(days=1), "evening", ist_now())[0])
 CASES = [
@@ -34,13 +36,36 @@ CASES = [
 ]
 
 
+def older_order(tms: TMSClient, pool: list, reason: str) -> str | None:
+    """One of our own open test orders with this reason."""
+    for row in [r for r in pool if r["reason_code"] == reason]:
+        pool.remove(row)
+        ship = tms.get_shipment(row["awb"])
+        if not ship["opted_out"] and "RTO" not in ship["status"]:
+            return row["awb"]
+    return None
+
+
 def main() -> None:
     app, settings = os.environ.get("APP_URL", "http://127.0.0.1:8000").rstrip("/"), Settings.from_env()
     if not settings.tms_api_key:
         raise SystemExit("Set TMS_API_KEY in .env first")
     tms, http, passed = TMSClient(settings.tms_api_key, settings.tms_base_url), httpx.Client(timeout=180), 0
+    pool, ran = None, 0
     for reason, lang, turns, check in CASES:
-        awb = tms.create_test_ndr(reason, lang, "Live Eval", str(uuid.uuid4()))["awb"]
+        if pool is None:
+            try:
+                awb = tms.create_test_ndr(reason, lang, "Live Eval", str(uuid.uuid4()))["awb"]
+            except TMSError:
+                print("The sandbox cannot make test orders right now. Reusing our older ones.")
+                pool = [r for r in tms.newest_ndrs() if r["awb"].startswith(OURS)]
+        if pool is not None:
+            awb = None if turns[0] in ("STOP", "I never ordered this") else older_order(tms, pool, reason)
+            if not awb:
+                print(f"\n--- SKIP {reason} ({lang}): {turns[0]}")
+                continue
+        ran += 1
+        before = len(tms.get_shipment(awb)["timeline"]) - 1
         started = http.post(f"{app}/api/eval/conversations", json={"awb": awb, "tms_api_key": settings.tms_api_key})
         started.raise_for_status()
         url = f"{app}/api/eval/conversations/{started.json()['conversation_id']}/messages"
@@ -50,11 +75,12 @@ def main() -> None:
             answer.raise_for_status()
             print("YOU:  ", turn, *(f"\nAGENT: {m['text']}" for m in answer.json()["messages"]))
         ship = tms.get_shipment(awb)
+        ship["timeline"] = ship["timeline"][before:]                  # only what happened in this chat
         events = [e["event"] for e in ship["timeline"]]
         ok = check(ship) and len(events) == len(set(events))          # nothing may be written twice
         passed += ok
         print("PASS" if ok else "FAIL", events, ship["next_attempt"])
-    print(f"\n{passed}/{len(CASES)} passed")
+    print(f"\n{passed}/{ran} passed")
 
 
 if __name__ == "__main__":

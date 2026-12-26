@@ -25,7 +25,7 @@ Open http://127.0.0.1:8000. To work without the real TMS, run `python -m scripts
 | Desk | `desk` | `demo-desk-2026` | Inbox, Shipments |
 | Admin | `admin` | `demo-admin-2026` | Everything, plus Metrics and Brands |
 
-The start page also has one-click demo buttons. "Chat as a customer" creates a test delivery and opens its chat.
+The start page also has one-click demo buttons. "Chat as a customer" creates a test delivery and opens its chat. If the sandbox cannot make one, it reuses one of our own older test orders, never one of the other 2,000.
 
 ## Test hooks
 
@@ -60,18 +60,23 @@ pytest                              # unit, agent, worker and web tests
 python -m scripts.eval_samples      # the 300 sample conversations
 python -m scripts.hard_cases        # 109 harder ones we wrote
 python -m scripts.hard_cases tests/fresh_cases.jsonl 6    # 60 newer ones, 6 seconds between LLM calls
+python -m scripts.play              # try the app by hand with a fake TMS
+python -m scripts.full_check        # pages, logins, chat, desk, STOP and hooks (APP_URL=... for a deployed app)
+python -m scripts.compare_llms      # Gemini against Claude on 60 unseen messages
 python -m scripts.live_check        # TMS client on the real sandbox
 python -m scripts.live_eval         # full chats through the hooks on the real sandbox (app must be running)
 ```
 
 | Test | Result |
 |---|---|
-| `pytest` | 564 passed |
+| `pytest` | 690 passed |
 | Sample conversations | 300/300 |
 | Hard conversations, first run | 98/109 |
 | Hard conversations, after fixes | 109/109 |
 | 60 newer conversations, first run, rules only | 41/60 |
 | 60 newer conversations, first run, with Gemini | 52/60 |
+| 60 newer conversations, after fixes, with Gemini | 59/60 |
+| `full_check` on a private copy | 34/34 |
 | `live_check` on the real sandbox | 7/7 |
 | `live_eval` on the real sandbox | 9/9 |
 

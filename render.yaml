@@ -2,7 +2,7 @@ services:
   - type: web
     name: dellivery-ndr-rescue
     runtime: docker
-    plan: starter
+    plan: 0.5c-512mb
     region: singapore
     healthCheckPath: /health
     disk: {name: data, mountPath: /data, sizeGB: 1}

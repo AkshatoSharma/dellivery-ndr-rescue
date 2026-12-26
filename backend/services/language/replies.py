@@ -83,6 +83,8 @@ T = {
   "hi": "नकद की जगह ₹{amount} का ऑनलाइन भुगतान", "ta": "பணத்திற்குப் பதிலாக ₹{amount} ஆன்லைன் கட்டணம்"},
  "plan_slot": {
   "en": "delivery on {day}, {slot}", "hinglish": "delivery {day}, {slot}", "hi": "डिलीवरी {day}, {slot}", "ta": "டெலிவரி {day}, {slot}"},
+ "noted": {
+  "en": "Noted: {plan}.", "hinglish": "Note kar liya: {plan}.", "hi": "नोट कर लिया: {plan}।", "ta": "குறித்துக்கொண்டேன்: {plan}."},
  "take_time": {
   "en": "No problem. This is not saved yet. Reply yes if it is correct, or tell me what to change.",
   "hinglish": "Koi baat nahi. Ye abhi save nahi hua hai. Sahi ho to haan likhein, ya bataiye kya badalna hai.",

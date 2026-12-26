@@ -147,6 +147,13 @@ ADDRESS_OK = rx("address (?:is |to |on the (?:parcel|box|order) is )?(?:correct|
 ADDRESS_WORD = rx("address", "pata(?! nahi)", "पता(?! नहीं)", "முகவரி", "landmark", "pin ?code", "पिन ?कोड", "பின் ?கோடு")
 CASH = rx("cash", "cod", "कैश", "नकद", "கேஷ்", "ரொக்க", "பணமாக")
 NO_CASH = rx("(?:no|not|without|don't have|dont have) (?:any )?cash", "cash (?:nahin?|nhi|nai)", "(?:कैश|नकद) नहीं", "(?:கேஷ்|பணம்) இல்லை")
+PAYMENT = rx("payment", "pay(?:ing)? (?:mode|method|option)", "भुगतान", "पेमेंट", "பேமெண்ட்", "பேமென்ட்", "கட்டண~")
+SWITCH = rx("change~", "chang(?:e|ing)", "badal~", "badl~", "switch~", "convert~", "mode", "method", "option", "बदल~", "மாற்ற")
+FROM_CASH = rx(r"(?:cash|cod)(?: on delivery| delivery| payment| wala| ko| ka| bhi| mode)* (?:chang|badal|badl|switch|convert)~",
+               r"(?:chang(?:e|ing)|switch|convert)(?: my| the| from| this)* (?:cash|cod)", "(?:कैश|नकद)(?: को| भी)* बदल~")
+WRONG = rx("galat", "wrong", "incorrect", "incomplete", "new", "naya", "nayi", "different", "another", "doosr[aie]", "dusr[aie]", "update~", "गलत", "नया", "दूसरा", "தவறு~", "தவறான", "புதிய", "வேறு")
+NOT_WRONG = rx("(?:not|isn't) (?:wrong|incorrect)", "(?:galat|wrong) nahin?", "गलत नहीं", "nahin? (?:change|badal)~", "(?:change|badal\\w*) (?:nahin?|mat|na)", "(?:don't|dont|do not) change")
+AND_PAYMENT = re.compile(r"\s+(?:aur|and|also|plus|और|மேலும்)\s+(?=[^,;\n]*(?:online|upi|payment|cash|cod\b|ऑनलाइन|पेमेंट|भुगतान|कैश|ஆன்லைன்))", re.I)
 CHANGE = rx("change~", "badal~", "reschedule~", "बदल~", "மாற்ற")
 SKIP = rx("no landmark", "none", "nothing", "landmark (?:nahi|nhi)~", "koi (?:landmark )?nahi", "कोई नहीं", "लैंडमार्क नहीं",
           "எதுவும் இல்லை")
