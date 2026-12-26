@@ -54,10 +54,15 @@ def find_day(text: str, today: date) -> date | None:
         found = _next_date(day, month, today)
         if found:
             return found
-    day = _pick(text, _mentions(text, DAY_WORDS))
+    near, named = _mentions(text, DAY_WORDS), _mentions(text, [(p, i) for i, p in enumerate(WEEKDAYS)])
+    if near and named:                                    # "tomorrow or saturday": ask which one
+        first, second = sorted((near[-1], named[-1]))
+        if EITHER.search(text[first[1]:second[0]]):
+            return None
+    day = _pick(text, near)
     if day is not None:
         return today + timedelta(days=day)
-    week = _pick(text, _mentions(text, [(p, i) for i, p in enumerate(WEEKDAYS)]))
+    week = _pick(text, named)
     if week is not None:
         return today + timedelta(days=(week - today.weekday()) % 7)
     m = DATE_KO.search(text)

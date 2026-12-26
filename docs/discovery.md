@@ -55,7 +55,7 @@ The delay is the real problem. Most customers still want the parcel. Nobody asks
 ## Questions for Dellivery
 1. Is 31% RTO measured on all COD orders or only on failed first attempts? This changes the 24% goal.
 2. Does "rescued" mean booked or delivered? Can we get the delivery result?
-3. Does STOP cover one shipment or every shipment to that phone? Our default for production is the phone.
+3. Does STOP cover one shipment or every shipment to that phone? Our choice for production is the phone. The demo uses one shipment, because all sandbox test orders share a phone.
 4. May the desk still phone a customer who said STOP to messages?
 5. Which hours may we send messages? We assume 09:00 to 21:00. A parcel that fails at 20:50 would then miss the 30 minute goal.
 6. If the customer asks for a date more than 3 days away, should the desk get it? Today we offer the last allowed day.

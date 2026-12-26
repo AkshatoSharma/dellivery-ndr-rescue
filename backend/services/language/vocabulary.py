@@ -94,9 +94,9 @@ FAMILY = rx(r"(?:brother|sister|wife|husband|son|daughter|father|mother|mom|dad|
             r"mummy|beta|beti)(?: ne)?(?: \w+)? (?:ordered|did|order kiya|mangaya|mangwaya)",
             "(?:भाई|बहन|पत्नी|पति|बेटे|बेटी|पापा|मम्मी) ने", "தம்பி|அண்ணன்|மனைவி|கணவர்")
 
-_WHOM = r"(?:you(?! up)|your|him|his|her|them|the|that|this)(?! (?:order|parcel|box|deal|time|traffic))"
+_WHOM = r"(?:you(?! up)|your|him|his|her|them|the|that|this)(?! (?:order|parcel|box|deal|time|traffic|road))"
 THREAT = rx(  # towards our staff: a person must see it at once
-    rf"(?:i will|i'll|ill|i am going to|i'm going to|gonna) (?:beat|kill|hit|hurt|slap|attack|shoot|stab|burn|smash|break) {_WHOM}",
+    rf"(?:i will|i'll|ill|i am going to|i'm going to|gonna)(?: come(?: there)?(?: and| to)?| find you and)? (?:beat|kill|hit|hurt|slap|attack|shoot|stab|burn|smash|break)(?: up)? {_WHOM}",
     "(?<!call )(?<!phone )(?<!chakkar )maa?runga", "maa?r (?:dunga|daa?lunga)", "pee?tunga", "jaan se maa?r~", "goli maa?r~",
     "(?:haath|taa?ng|pair) tod~", "thappad", "मारूंगा", "मारूँगा", "मार (?:दूंगा|दूँगा|डालूंगा|डालूँगा)", "पीटूंगा", "पीटूँगा", "जान से मार~", "गोली मार~",
     "அடிப்பேன்", "உதைப்பேன்", "கொன்றுவிடுவேன்", "கொல்லுவேன்", "வெட்டுவேன்")

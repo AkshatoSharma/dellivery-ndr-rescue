@@ -39,6 +39,46 @@ flowchart TD
   CF -- change --> P
 ```
 
+## One booking, when the TMS loses its reply
+
+```mermaid
+sequenceDiagram
+  participant C as Customer
+  participant A as Agent
+  participant DB as SQLite
+  participant T as TMS
+  C->>A: yes
+  A->>DB: save the decision
+  A->>T: read the shipment
+  T-->>A: no slot booked yet
+  A->>T: book the slot (key K)
+  Note over T: booked, but the reply is lost
+  A->>T: same request, same key K
+  T-->>A: old result, no second booking
+  A->>A: is this the slot we asked for?
+  A->>DB: mark as done, add to the timeline
+  A-->>C: Done, booked for Monday evening
+```
+
+## The life of a chat
+
+```mermaid
+stateDiagram-v2
+  [*] --> open: first message sent
+  open --> open: question, answer, one reminder
+  open --> resolved: customer confirms a plan
+  resolved --> open: customer wants another change
+  open --> returned: customer confirms the return
+  open --> closed: abuse, ended politely
+  open --> ops: asks for a person, no reply, or not understood
+  ops --> open: desk gives it back
+  ops --> resolved: desk books
+  open --> opted_out: STOP
+  resolved --> opted_out: STOP
+  ops --> opted_out: STOP
+  opted_out --> [*]
+```
+
 **The main rule:** a misread message can cost one extra question. It cannot book anything until the customer confirms the exact plan.
 
 **What counts as a yes:** every word in the message must belong in a clear yes ("haan ji", "yes, tomorrow evening"). "ok wait", "is it ok?" or "yes but" get the plan shown again. We first tried a list of doubtful words, and testing kept finding new ones, so we turned the rule around. After three replies that bring nothing new, the desk gets the chat.
@@ -58,6 +98,17 @@ flowchart TD
 | `frontend/` | Templates, CSS and small scripts |
 
 ## Data model
+
+```mermaid
+erDiagram
+  shipments ||--o{ conversations : "has chats"
+  conversations ||--o{ messages : contains
+  conversations ||--o{ tms_writes : causes
+  shipments ||--o{ events : "timeline"
+  brands ||--o{ shipments : "settings for"
+  users ||--o{ sessions : "logs in"
+  conversations ||--o{ llm_usage : "costs"
+```
 
 | Table | Holds |
 |---|---|
@@ -89,7 +140,7 @@ The client sends at most 28 requests in any 60 seconds (the limit is 30), waits 
 ## Privacy and safety
 - A message that may hold an address, a name or a secret (password, CVV, OTP) is not sent to the LLM at all. In every other message all numbers, emails and the customer's first name are masked. **Limit:** a name we cannot recognise, such as an uncommon one typed in small letters, can still get through.
 - The LLM can make the bot ask a question or call a person. Only the rules, on the customer's own words, can book, return, stop messages or close a chat. `tests/test_llm_power.py` tries all 11 labels in 6 places of a chat.
-- Wrong passwords are counted per account (20 in 15 minutes), not only per IP address.
+- Logins are limited to 20 tries in 5 minutes per IP address, and wrong passwords to 200 in 15 minutes per account. So changing the IP does not allow endless guessing, and one stranger cannot easily lock the desk out.
 - A message about self-harm gets the Tele-MANAS helpline (14416) and goes to a person at once. So does a threat to our staff, without the helpline. Neither is sent to the LLM.
 - App logs contain route patterns and error types, never message text, phone numbers, keys or chat links.
 - The customer link is a 32 byte random token, valid for 7 days, plus the last four digits of the phone. Five wrong tries lock it for 15 minutes.
@@ -107,6 +158,20 @@ The client sends at most 28 requests in any 60 seconds (the limit is 30), waits 
 | Polling | The webhook drops events | Up to a minute of delay |
 | Server pages with little JavaScript | Quick to build and easy to explain | Less instant than a single page app |
 | Web chat, not WhatsApp | No business approval needed | Somebody must send the link |
+
+## Deployment
+
+```mermaid
+flowchart LR
+  G[GitHub main] -- push --> R[Render builds the Dockerfile]
+  R --> S[One web server, always on]
+  S --> D[(1 GB disk: ndr.db)]
+  S --> T[Dellivery TMS sandbox]
+  S -. masked text .-> L[Gemini]
+  K[Render settings: keys] --> S
+```
+
+Keys live only in the Render settings. A push to `main` deploys again, with a short pause because the disk can belong to one server at a time.
 
 ## Free and paid versions
 Same code, different settings.

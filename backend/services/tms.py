@@ -119,6 +119,7 @@ class TMSClient:
             raise ValueError("Every write needs an idempotency key")
         headers = {"Idempotency-Key": idem} if idem else {}
         deadline = getattr(self._local, "deadline", float("inf"))
+        shown = re.sub(r"/pincodes/.*", "/pincodes/*", path)      # a pincode is part of an address
         problem, delay = "", 0.0
         for attempt in range(MAX_ATTEMPTS):
             if attempt:
@@ -147,8 +148,8 @@ class TMSClient:
                     except ValueError:
                         problem = "unreadable body"
             self.recent.append(False)
-            log.warning("tms %s %s failed: %s (try %d)", method, path, problem, attempt + 1)
-        raise TMSUnavailable(f"{method} {path}: {problem} after {attempt + 1} tries")
+            log.warning("tms %s %s failed: %s (try %d)", method, shown, problem, attempt + 1)
+        raise TMSUnavailable(f"{method} {shown}: {problem} after {attempt + 1} tries")
 
     # -------------------------------------------------------------------- reads
 

@@ -304,10 +304,10 @@ def test_hooks_wait_for_the_write_when_the_minute_is_full(site, source, written)
 
 def test_changing_the_ip_does_not_give_more_password_guesses(site):
     codes = []
-    for i in range(25):
+    for i in range(205):
         browser = TestClient(site.app, headers=ORIGIN, client=(f"10.0.0.{i}", 5000))
         codes.append(browser.post("/login", data={"username": "admin", "password": f"guess{i}"}).status_code)
-    assert codes == [401] * 20 + [429] * 5
+    assert codes == [401] * 200 + [429] * 5
     assert site.visitor("admin").get("/inbox").status_code == 200          # the one-click demo still works
 
 
