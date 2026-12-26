@@ -73,7 +73,7 @@ I looked at the options and trade-offs for each, and chose these.
 | QA round 3 | An address without digits could reach the LLM | Such messages are now never sent |
 | Me, chatting by hand | After booking a slot, "change my payment" was not understood | The agent takes any request at any time, also two in one message |
 | Last QA round, submission day | A stranger could lock the desk out with wrong passwords. "tomorrow or Saturday" was booked without asking which | Higher limit per account. The agent now asks which day |
-| Me, on the real sandbox | `POST /v1/sandbox/ndr` started to answer 500 | Compared the request from every version: identical. Added a fallback for demo chats |
+| Me, on the real sandbox | `POST /v1/sandbox/ndr` started to answer 500 | Compared the request from every version: identical. Added a fallback for demo chats. The organisers then confirmed an outage and moved the sandbox to a new address |
 
 ## Where the AI was wrong
 - It said an address could never reach the LLM. QA showed that it could.

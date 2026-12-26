@@ -15,7 +15,7 @@ def load_env_file(path: Path = Path(".env")) -> None:
 @dataclass(frozen=True)
 class Settings:
     db_path: str = "ndr.db"
-    tms_base_url: str = "https://d2fx6o52qv8n2b.cloudfront.net"
+    tms_base_url: str = "https://em6eedf3kv.ap-south-1.awsapprunner.com"
     tms_api_key: str = ""
     eval_hooks: bool = False
     auto_contact: bool = False

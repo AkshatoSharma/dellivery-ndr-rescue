@@ -2,7 +2,7 @@
 
 When a delivery fails, this app asks the customer what to do, in English, Hinglish, Hindi or Tamil. After the customer confirms, it writes the new slot, address, payment mode or return into the TMS. The ops desk sees every chat and can take over.
 
-**Live app:** [add link] · [Discovery note](docs/discovery.md) · [Architecture](ARCHITECTURE.md) · [AI log](docs/AI_LOG.md)
+**Live app:** https://dellivery-ndr-rescue-nv1f.onrender.com · [Discovery note](docs/discovery.md) · [Architecture](ARCHITECTURE.md) · [AI log](docs/AI_LOG.md)
 
 ![How one delivery is rescued](docs/images/flow.svg)
 

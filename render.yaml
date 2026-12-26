@@ -7,7 +7,7 @@ services:
     healthCheckPath: /health
     disk: {name: data, mountPath: /data, sizeGB: 1}
     envVars:
-      - {key: DB_PATH, value: /data/ndr.db}
+      - {key: DB_PATH, value: /data/rescue.db}
       - {key: EVAL_HOOKS, value: "1"}
       - {key: COOKIE_SECURE, value: "1"}
       - {key: AUTO_CONTACT, value: "0"}

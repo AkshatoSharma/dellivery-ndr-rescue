@@ -17,7 +17,7 @@ import httpx
 log = logging.getLogger("tms")
 logging.getLogger("httpx").setLevel(logging.WARNING)  # it logs full URLs at INFO
 
-DEFAULT_BASE_URL = "https://d2fx6o52qv8n2b.cloudfront.net"
+DEFAULT_BASE_URL = "https://em6eedf3kv.ap-south-1.awsapprunner.com"
 RATE_LIMIT = 28          # the TMS allows 30; keep 2 spare
 WINDOW_SECONDS = 60.0
 MAX_ATTEMPTS = 6
