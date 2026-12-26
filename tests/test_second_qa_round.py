@@ -141,4 +141,4 @@ def test_replies_fit_the_question():
 def test_the_llm_alone_cannot_confirm_a_return():
     s = understand("take that thing away from my life", TODAY)
     merge(s, Meaning("refuse", "take that thing away"))
-    assert s.refuse and s.unsure
+    assert s.maybe_refuse and not s.refuse

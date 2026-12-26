@@ -13,14 +13,16 @@ from datetime import date
 from backend.db.store import DEFAULT_BRAND
 from backend.services.language.parser import Signals, understand
 from backend.services.language.replies import say
-from backend.services.masking import looks_like_address, mask
+from backend.services.masking import is_private, mask
 from backend.services.merge import merge
 from backend.services.planning import PIN_CITY, fit_date, ist_now, plan_actions, question
-from backend.services.tms import TMSClient, TMSUnavailable
+from backend.services.tms import TMSClient, TMSError
 from backend.services.writer import WAITING, PlanFailed, PlanWriter
 
 MAX_CONFUSED = 3
 REPLY_SECONDS = 20
+WORKER_SECONDS = 70       # long enough to outlast one full TMS minute
+EVAL_START_SECONDS = 180  # many test chats may open at once on one key
 EVAL_SECONDS = 90         # the test hooks must answer after the write is done, even across a full TMS minute
 FIRST_QUESTION = {"CUSTOMER_NOT_REACHABLE": "when", "FUTURE_DELIVERY_REQUESTED": "when",
                   "ADDRESS_ISSUE": "address", "COD_NOT_READY": "prepaid", "CUSTOMER_REFUSED": "choice"}
@@ -40,7 +42,7 @@ class Agent:
     def __init__(self, store, tms_for, reader=None, now=ist_now, opt_out_scope: str = "awb"):
         self.store, self.tms_for, self.reader, self.now = store, tms_for, reader, now
         self.opt_out_scope = opt_out_scope
-        self.writer = PlanWriter(store)
+        self.writer = PlanWriter(store, now)
         self._locks: dict[str, threading.RLock] = defaultdict(threading.RLock)
 
     def lock(self, awb: str) -> threading.RLock:
@@ -54,7 +56,7 @@ class Agent:
 
     def start(self, tms_key: str, awb: str, source: str = "live", greet: bool = True) -> tuple[str, list[str]] | None:
         tms = self.tms_for(tms_key)
-        with self.lock(awb):
+        with self.lock(awb), tms.time_limit(EVAL_START_SECONDS if source == "eval" else REPLY_SECONDS):
             ndr = tms.get_ndr(awb)
             if ndr is None:
                 return None
@@ -118,7 +120,8 @@ class Agent:
             chat = self.load(cid)
             if chat.st["awaiting"] != "writing":
                 return []
-            return self._send(chat, self._run_plan(chat, retry=True))
+            with chat.tms.time_limit(WORKER_SECONDS):
+                return self._send(chat, self._run_plan(chat, retry=True))
 
     # ---- understanding
 
@@ -129,7 +132,8 @@ class Agent:
             expecting = "address"
         s = understand(text, self.now().date(), expecting)
         rules, meaning = s.trace(), None
-        if self.reader and self.reader.enabled and st["status"] != "ops" and self._needs_llm(s, text, expecting):
+        if self.reader and self.reader.enabled and st["status"] != "ops" and self._needs_llm(s, text, expecting) \
+                and not is_private(text, (st["facts"]["name"], st["facts"]["brand"], st["facts"]["item"])):
             meaning = self.reader.classify(chat.cid, mask(text, st["facts"]["name"]), st["awaiting"] or "nothing")
         note = merge(s, meaning)
         self.store.add_event(chat.awb, chat.cid, "understood", rules=rules, llm=meaning.intent if meaning else None, note=note)
@@ -140,7 +144,7 @@ class Agent:
 
     @staticmethod
     def _needs_llm(s: Signals, text: str, expecting: str | None) -> bool:
-        if s.opt_out or expecting or s.pincode or s.line1 or s.landmark or looks_like_address(text):
+        if s.opt_out or expecting or s.pincode or s.line1 or s.landmark or s.threat or s.distress or s.adult:
             return False
         return not ((s.yes or s.no or s.thanks) and len(text.split()) <= 3)
 
@@ -148,6 +152,8 @@ class Agent:
 
     def _decide(self, chat: Chat, s: Signals, text: str) -> list[str]:
         st, lang = chat.st, chat.st["lang"]
+        if s.distress or s.threat:
+            return self._urgent(chat, s)
         if s.opt_out:
             return self._opt_out(chat)
         if st["status"] == "ops":
@@ -157,10 +163,16 @@ class Agent:
         if st["status"] == "returned":
             return [say("welcome", lang)] if s.thanks or s.yes else self._to_desk(chat, "Wrote again after the return was confirmed")
         if s.conflict:
-            st.update(status="open", awaiting="choice", plan={})
+            self._set_aside(st)
+            st.update(status="open", awaiting="choice")
             return [question(st, lang)]
 
         useful = s.day or s.slot or s.pincode or s.line1 or s.landmark or s.prepaid or s.refuse
+        if s.adult and not useful:
+            st["adult"] = st.get("adult", 0) + 1
+            if st["adult"] == 1:
+                return [say("redirect", lang, **st["facts"]) + " " + question(st, lang)]
+            s.abuse = True
         if s.abuse and not useful and not s.yes and not s.discount:
             st.update(status="closed", awaiting=None, plan={}, note="Closed politely")
             return [say("close", lang)]
@@ -174,7 +186,8 @@ class Agent:
             if not (s.day or s.slot or s.refuse):
                 if st["awaiting"] == "confirm":
                     return [first[0] + " " + question(st, lang)]
-                st.update(status="open", awaiting="choice", plan={})
+                self._set_aside(st)
+                st.update(status="open", awaiting="choice")
                 return [first[0] + " " + say("redeliver_or_return", lang)]
 
         if st["awaiting"] == "confirm_rto":
@@ -186,10 +199,12 @@ class Agent:
             if not (s.no or s.want or s.day or s.slot or s.prepaid or s.line1 or s.pincode):
                 return first + self._unclear(chat, s)
             st["awaiting"], moved_on = "when", True
-        elif s.refuse or (st["awaiting"] == "confirm" and s.back and not s.want and not s.no) or (st["awaiting"] == "choice" and (s.back or s.no) and not s.want):
+            st["plan"] = st.pop("kept", {})
+        elif s.refuse or s.maybe_refuse or (st["awaiting"] == "confirm" and s.back and not s.want and not s.no) or (st["awaiting"] == "choice" and (s.back or s.no) and not s.want):
             if "rto" not in self._brand(st["facts"]["brand"], chat.source)["actions"]:
                 return first + self._to_desk(chat, "Wants a return, which this brand handles itself")
-            st.update(status="open", awaiting="confirm_rto", plan={})
+            self._set_aside(st)
+            st.update(status="open", awaiting="confirm_rto")
             return first + [say("confirm_rto", lang)]
 
         typed = st["plan"].get("address", {})
@@ -227,16 +242,24 @@ class Agent:
             if st["status"] == "closed":
                 return self._to_desk(chat, "Wrote again after closing")
         if (st["awaiting"] == "prepaid" and s.no) or (st["awaiting"] == "choice" and s.want):
-            st["awaiting"], st["confused"] = "when", 0
-            return first + [say("ask_when", lang)]
+            st.update(awaiting="when", confused=0, plan=st["plan"] or st.pop("kept", {}))
+            return first + (self._next_step(chat) if st["plan"] else [say("ask_when", lang)])
         if moved_on:
             st["confused"] = 0
+            if st["plan"]:                                # the plan from before we asked about a return
+                return first + self._next_step(chat)
             return first + [question(st, lang)]
         if s.yes or s.want or s.address_word or s.unsure or s.cash or s.change:
             if s.address_word and not s.address_ok:
                 st["awaiting"] = "address"
             return first + self._count(chat, question(st, lang))
         return first + self._unclear(chat, s)
+
+    @staticmethod
+    def _set_aside(st: dict) -> None:
+        """Keep the plan while we ask "deliver or return?", in case the customer still wants it."""
+        if st["plan"]:
+            st["kept"], st["plan"] = st["plan"], {}
 
     def _count(self, chat: Chat, reply: str) -> list[str]:
         """Ask again, but the third message in a row that brings nothing new goes to the desk."""
@@ -337,7 +360,7 @@ class Agent:
         valid = re.fullmatch(r"[1-9]\d{5}", pin) is not None
         try:
             served = valid and chat.tms.is_serviceable(pin)
-        except TMSUnavailable:
+        except TMSError:
             served = True                               # the address write checks it again
         if served:
             chat.st["pin_ok"] = pin
@@ -348,12 +371,18 @@ class Agent:
     # ---- acting
 
     def _confirmed(self, chat: Chat) -> list[str]:
+        plan = chat.st["plan"]
+        if "day" in plan and fit_date(date.fromisoformat(plan["day"]), plan["slot"], self.now())[1]:
+            return self._next_step(chat)                 # the slot ended while the customer was thinking
         chat.st["decision"] += 1
-        self.store.add_event(chat.awb, chat.cid, "confirmed", actions=plan_actions(chat.st["plan"]))
-        return self._run_plan(chat)
+        self.store.add_event(chat.awb, chat.cid, "confirmed", actions=plan_actions(plan))
+        return self._run_plan(chat, by="customer")
 
-    def _run_plan(self, chat: Chat, by: str = "customer", retry: bool = False) -> list[str]:
+    def _run_plan(self, chat: Chat, by: str | None = None, retry: bool = False) -> list[str]:
+        """`by` is who confirmed the plan. A retry leaves it out and keeps the first name."""
         st, lang = chat.st, chat.st["lang"]
+        by = st["by"] = by or st.get("by", "customer")
+        st.pop("kept", None)
         silent, returning = st["status"] == "opted_out", "rto" in st["plan"]
         st["awaiting"] = "writing"
         try:
@@ -367,7 +396,7 @@ class Agent:
         st.update(awaiting=None, plan={})
         if silent:
             return []
-        if st["status"] == "ops" and st["desk"] and by == "customer" and not returning:
+        if st["status"] == "ops" and by == "customer" and not returning:
             return [" ".join(texts)]                    # the desk took over while we were saving: the chat stays theirs
         st.update(status="returned" if returning else "resolved", desk=None)
         if not returning and not st["booked"]:          # a new address or payment does not book a delivery
@@ -391,7 +420,7 @@ class Agent:
             pin = plan["address"].pop("pincode")
             st.update(awaiting="pincode", pin_ok=None)
             return [say("unserved_pincode", lang, pin=pin)]
-        if by == "customer" and failure.code in ("BAD_DATE", "SUNDAY"):
+        if by == "customer" and failure.code in ("BAD_DATE", "SUNDAY", "SLOT_OVER"):
             return self._next_step(chat)
         return self._to_desk(chat, f"Could not save to the TMS ({failure.code})")
 
@@ -404,7 +433,7 @@ class Agent:
         phone = (self.store.shipment(chat.awb) or {}).get("phone")
         self.store.add_opt_out(self._scope(chat.awb, self.store.conversation(chat.cid)["tms_key"], phone))
         self.store.save_state(chat.cid, st)             # we are silent from here, even if the TMS is down
-        self._run_plan(chat)
+        self._run_plan(chat, by=None if unfinished else "customer")
         return [say("opted_out", lang)]
 
     def _to_desk(self, chat: Chat, why: str) -> list[str]:
@@ -412,9 +441,21 @@ class Agent:
         self.store.add_event(chat.awb, chat.cid, "handed_to_desk", why=why)
         return [say("handoff", chat.st["lang"])]
 
+    def _urgent(self, chat: Chat, s: Signals) -> list[str]:
+        """Danger to the customer or to our staff: no delivery questions, a person takes over."""
+        st, held, saving = chat.st, chat.st["desk"], chat.st["awaiting"] == "writing"
+        handoff = self._to_desk(chat, "URGENT: customer may be in danger" if s.distress else "URGENT: threat to our staff")
+        if saving:
+            st["awaiting"] = "writing"                      # a booking that was already confirmed is still saved
+        care = [say("care", st["lang"])] if s.distress else []
+        if s.opt_out:
+            return care + self._opt_out(chat)
+        return [] if held else care or handoff
+
     def _unclear(self, chat: Chat, s: Signals) -> list[str]:
         st = chat.st
-        return self._count(chat, say("info" if s.info else "redirect", st["lang"], **st["facts"]) + " " + question(st, st["lang"]))
+        answer = "stop_hint" if s.maybe_stop else "info" if s.info else "redirect"
+        return self._count(chat, say(answer, st["lang"], **st["facts"]) + " " + question(st, st["lang"]))
 
     # ---- helpers
 
@@ -457,4 +498,4 @@ class Agent:
         elif status == "talking":
             note = {"confirm": "Waiting for a yes", "writing": "Saving to the TMS"}.get(
                 st["awaiting"], f"Asked about {'the ' + st['awaiting'] if st['awaiting'] in ('address', 'pincode', 'city') else 'delivery'}")
-        self.store.set_shipment_status(chat.awb, status, note)
+        self.store.set_shipment_status(chat.awb, chat.cid, status, note)

@@ -7,6 +7,7 @@ from datetime import datetime, timedelta, timezone
 from backend.services.planning import IST
 
 log = logging.getLogger("worker")
+POLL_SECONDS, SWEEP_SECONDS, RETRY_SECONDS = 60, 1200, 90       # so one long wait cannot hold up the other jobs
 SWEEP_PAUSE = 4.0          # seconds between pages, so a full sweep leaves room for live chats
 
 
@@ -55,19 +56,26 @@ class Worker:
             log.warning("job %s failed: %s", name, type(e).__name__)
 
     def poll(self) -> None:
-        self._import(self.agent.tms_for(self.settings.tms_api_key).newest_ndrs())
+        tms = self.agent.tms_for(self.settings.tms_api_key)
+        with tms.time_limit(POLL_SECONDS):
+            self._import(tms.newest_ndrs())
 
     def sweep(self) -> None:
-        for i, ndr in enumerate(self.agent.tms_for(self.settings.tms_api_key).iter_ndrs()):
-            if i and i % 50 == 0 and self._stop.wait(SWEEP_PAUSE):
-                return
-            self._import([ndr])
+        tms = self.agent.tms_for(self.settings.tms_api_key)
+        with tms.time_limit(SWEEP_SECONDS):
+            for i, ndr in enumerate(tms.iter_ndrs()):
+                if i and i % 50 == 0 and self._stop.wait(SWEEP_PAUSE):
+                    return
+                self._import([ndr])
 
     def _import(self, ndrs: list[dict]) -> None:
         for ndr in ndrs:
-            if self.store.add_shipment(ndr, "live"):
-                self.store.add_event(ndr["awb"], None, "delivery_failed", reason=ndr["reason_code"],
-                                     attempt=ndr["attempt_no"], at=ndr["attempted_at"])
+            try:
+                if self.store.add_shipment(ndr, "live"):
+                    self.store.add_event(ndr["awb"], None, "delivery_failed", reason=ndr["reason_code"],
+                                         attempt=ndr["attempt_no"], at=ndr["attempted_at"])
+            except (KeyError, TypeError, AttributeError, IndexError) as e:
+                log.warning("skipped a broken NDR row: %s", type(e).__name__)
 
     def contact(self) -> None:
         if not self.settings.auto_contact or quiet_hours(self.agent.now()):
@@ -88,8 +96,11 @@ class Worker:
                 self.agent.remind(row["id"])
 
     def retry_writes(self) -> None:
+        started = time.monotonic()
         for cid in self.store.pending_writes():
-            self.agent.resume(cid)
+            if time.monotonic() - started > RETRY_SECONDS:
+                return                                   # the rest get their turn in the next round
+            self._safely("retry one", lambda: self.agent.resume(cid))
 
     def cleanup(self) -> None:
         self.store.query("DELETE FROM sessions WHERE expires_at < ?", self._ago(0))

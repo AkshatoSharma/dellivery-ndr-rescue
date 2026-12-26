@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends, Form, HTTPException, Request
 from fastapi.responses import RedirectResponse
 
 from backend.api.deps import current_user, limit, page, same_origin, set_cookie
+from backend.services.agent import REPLY_SECONDS
 from backend.services.metrics import LANGUAGES, REASONS
 from backend.services.tms import TMSError
 
@@ -24,9 +25,14 @@ def home(request: Request):
 @router.post("/login")
 def login(request: Request, username: Annotated[str, Form()], password: Annotated[str, Form()]):
     limit(request, "login")
-    if not request.app.state.auth.login(username.strip().lower(), password):
+    name = username.strip().lower()
+    wrong = request.app.state.throttles["wrong_password"]          # counted per account, so changing the IP does not help
+    if wrong.is_full(name):
+        raise HTTPException(429, "Too many wrong passwords for this account. Please try again in 15 minutes.")
+    if not request.app.state.auth.login(name, password):
+        wrong.allow(name)
         return page(request, "login.html", 401, demo=request.app.state.settings.demo_login, error="Wrong username or password.")
-    return _signed_in(request, username.strip().lower())
+    return _signed_in(request, name)
 
 
 @router.post("/demo-login/{role}")
@@ -65,8 +71,10 @@ def create_test_chat(request: Request, reason: str, language: str) -> str:
         raise HTTPException(503, "Set TMS_API_KEY to create test deliveries")
     limit(request, "demo")
     try:
-        ndr = state.tms_for(state.settings.tms_api_key).create_test_ndr(reason, language, random.choice(NAMES), str(uuid.uuid4()))
-        return state.agent.start(state.settings.tms_api_key, ndr["awb"], source="demo")[0]
+        tms = state.tms_for(state.settings.tms_api_key)
+        with tms.time_limit(REPLY_SECONDS):
+            ndr = tms.create_test_ndr(reason, language, random.choice(NAMES), str(uuid.uuid4()))
+            return state.agent.start(state.settings.tms_api_key, ndr["awb"], source="demo")[0]
     except TMSError:
         raise HTTPException(503, "The TMS is not answering right now. Please try again.")
 

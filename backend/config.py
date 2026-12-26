@@ -36,6 +36,7 @@ class Settings:
     admin_password: str = "demo-admin-2026"
     cookie_secure: bool = False
     run_worker: bool = True
+    render: bool = False                # Render sets RENDER=true on its servers
 
     @classmethod
     def from_env(cls) -> "Settings":

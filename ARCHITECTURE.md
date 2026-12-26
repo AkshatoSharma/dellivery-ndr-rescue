@@ -87,7 +87,10 @@ The client sends at most 28 requests in any 60 seconds (the limit is 30), waits 
 **Capacity:** a full booking needs about four TMS requests, so one key handles about seven bookings a minute. Extra chats wait in line. In a local load test, 30 chats at once on one key were all booked, none twice, but the last one took about four minutes. 50 chats at once on separate keys finished in 4 seconds, so the TMS limit is the bottleneck, not the app.
 
 ## Privacy and safety
-- The LLM never receives an address or a number longer than three digits. Emails and the first name are masked too. **Limit:** other names inside free text are not detected.
+- A message that may hold an address, a name or a secret (password, CVV, OTP) is not sent to the LLM at all. In every other message all numbers, emails and the customer's first name are masked. **Limit:** a name we cannot recognise, such as an uncommon one typed in small letters, can still get through.
+- The LLM can make the bot ask a question or call a person. Only the rules, on the customer's own words, can book, return, stop messages or close a chat. `tests/test_llm_power.py` tries all 11 labels in 6 places of a chat.
+- Wrong passwords are counted per account (20 in 15 minutes), not only per IP address.
+- A message about self-harm gets the Tele-MANAS helpline (14416) and goes to a person at once. So does a threat to our staff, without the helpline. Neither is sent to the LLM.
 - App logs contain route patterns and error types, never message text, phone numbers, keys or chat links.
 - The customer link is a 32 byte random token, valid for 7 days, plus the last four digits of the phone. Five wrong tries lock it for 15 minutes.
 - Passwords use scrypt. Sessions are random and only their hash is stored. Form posts are checked for origin.
@@ -126,7 +129,7 @@ The LLM is a separate choice. We wrote 60 new messages after the rules were fini
 
 So the LLM is on. When it is slow, full or down, the app goes on with the rules. After three failures in a row it is left alone for a minute. We then fixed the rules for some of the misses, so a new run on the same 60 messages is no longer a fair test.
 
-**Before real customers:** the free Gemini plan may use what we send to improve Google products. Addresses are never sent, and numbers and the first name are masked, but a real rollout should use a paid plan.
+**Before real customers:** the free Gemini plan may use what we send to improve Google products. We hold back addresses, names and secrets as far as we can recognise them, but a real rollout should use a paid plan.
 
 ## Next steps
 Get the real delivery result, send the chat link through WhatsApp, move to Postgres, and review the messages that ended with "Could not understand the customer" every week.

@@ -99,12 +99,13 @@ class TMSClient:
 
     @contextmanager
     def time_limit(self, seconds: float):
-        """Give up on retries after this many seconds, for the current thread only."""
-        self._local.deadline = self._limiter.clock() + seconds
+        """Give up on retries after this many seconds, for the current thread only. A shorter outer limit wins."""
+        outer = getattr(self._local, "deadline", float("inf"))
+        self._local.deadline = min(outer, self._limiter.clock() + seconds)
         try:
             yield
         finally:
-            self._local.deadline = float("inf")
+            self._local.deadline = outer
 
     @property
     def is_slow(self) -> bool:

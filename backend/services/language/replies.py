@@ -141,6 +141,11 @@ T = {
   "hinglish": "Main Dellivery se hoon, aapke {brand} order ka courier: {item}, ₹{amount}.",
   "hi": "मैं Dellivery से हूँ, आपके {brand} ऑर्डर का कूरियर: {item}, ₹{amount}।",
   "ta": "இது Dellivery, உங்கள் {brand} ஆர்டரின் கூரியர்: {item}, ₹{amount}."},
+ "care": {
+  "en": "I am sorry you are going through this. You do not have to face it alone. Please call Tele-MANAS on 14416 now. It is free and open 24 hours. If you are in immediate danger, call 112. I am also passing this chat to a person in our team.",
+  "hinglish": "Mujhe afsos hai ki aap itni takleef mein hain. Aap akele nahi hain. Please abhi Tele-MANAS ko 14416 par call karein. Ye free hai aur 24 ghante khula hai. Turant khatra ho to 112 par call karein. Main ye chat hamari team ke ek vyakti ko bhi de raha hoon.",
+  "hi": "मुझे अफ़सोस है कि आप इतनी तकलीफ़ में हैं। आप अकेले नहीं हैं। कृपया अभी टेली-मानस को 14416 पर कॉल करें। यह मुफ़्त है और 24 घंटे खुला है। तुरंत ख़तरा हो तो 112 पर कॉल करें। मैं यह चैट हमारी टीम के एक व्यक्ति को भी दे रहा हूँ।",
+  "ta": "நீங்கள் இவ்வளவு கஷ்டத்தில் இருப்பது வருத்தமளிக்கிறது. நீங்கள் தனியாக இல்லை. தயவுசெய்து இப்போதே டெலி-மானஸ் 14416 எண்ணை அழையுங்கள். இது இலவசம், 24 மணி நேரமும் இயங்கும். உடனடி ஆபத்து இருந்தால் 112-ஐ அழையுங்கள். இந்த உரையாடலை எங்கள் குழுவில் ஒருவரிடமும் ஒப்படைக்கிறேன்."},
  "handoff": {
   "en": "I am passing this to our support team. They will reply here.", "hinglish": "Main ye hamari support team ko de raha hoon. Wo yahin reply karenge.",
   "hi": "मैं यह हमारी सपोर्ट टीम को दे रहा हूँ। वे यहीं जवाब देंगे।", "ta": "இதை எங்கள் உதவிக் குழுவிடம் ஒப்படைக்கிறேன். அவர்கள் இங்கேயே பதில் அளிப்பார்கள்."},

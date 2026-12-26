@@ -65,12 +65,20 @@ class Throttle:
         self._hits: dict[str, deque] = defaultdict(deque)
         self._lock = threading.Lock()
 
+    def _recent(self, key: str) -> deque:
+        hits = self._hits[key]
+        while hits and self.clock() - hits[0] >= self.seconds:
+            hits.popleft()
+        return hits
+
+    def is_full(self, key: str) -> bool:
+        with self._lock:
+            return len(self._recent(key)) >= self.limit
+
     def allow(self, key: str) -> bool:
         with self._lock:
-            hits, now = self._hits[key], self.clock()
-            while hits and now - hits[0] >= self.seconds:
-                hits.popleft()
+            hits = self._recent(key)
             if len(hits) >= self.limit:
                 return False
-            hits.append(now)
+            hits.append(self.clock())
             return True

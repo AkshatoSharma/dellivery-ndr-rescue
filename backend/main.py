@@ -50,7 +50,7 @@ def create_app(settings: Settings, tms_for=None, now=ist_now) -> FastAPI:
     state = app.state
     state.settings, state.store, state.tms_for, state.agent, state.worker = settings, store, tms_for, agent, worker
     state.desk, state.auth = Desk(agent), Auth(store, settings)
-    state.throttles = {"login": Throttle(20, 300), "demo": Throttle(20, 3600), "digits": Throttle(5, 900),
+    state.throttles = {"login": Throttle(20, 300), "wrong_password": Throttle(20, 900), "demo": Throttle(20, 3600), "digits": Throttle(5, 900),
                        "chat": Throttle(30, 60), "eval": Throttle(600, 60)}
 
     app.mount("/static", StaticFiles(directory=FRONTEND / "static"), name="static")

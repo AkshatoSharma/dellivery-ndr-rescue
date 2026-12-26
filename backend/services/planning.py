@@ -28,7 +28,9 @@ def fit_date(day: date, slot: str, now: datetime) -> tuple[date, str | None]:
     last = today + timedelta(days=MAX_DAYS_AHEAD)
     if day > last:
         day, note = last, "note_far"
-    if day <= today and now.hour >= SLOT_ENDS[slot]:
+    if day < today:
+        day, note = today, "note_past"
+    if day == today and now.hour >= SLOT_ENDS[slot]:
         day, note = today + timedelta(days=1), "note_past"
     if day.weekday() == 6:
         note = note or "note_sunday"

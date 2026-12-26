@@ -76,6 +76,7 @@ ALREADY_PAID = rx("already paid", "i (?:have )?paid", "payment (?:is )?done",
 
 NOT_CANCEL = rx(
     r"(?:don't|dont|do not|never) (?:cancel|return)(?: it)?", "cancel (?:mat|na)(?: kar[a-z]*)?", "cancel nahi~",
+    "(?:send|bring) it back to (?:me|us)", r"cancel (?:the |that |this |my )?(?:\w+ ){0,2}(?:slot|time|timing|plan)(?: idea)?",
     "wapas mat~", "(?:रद्द|कैंसल|कैंसिल) (?:मत|न)", "वापस मत", "ரத்து செய்யாதீர்கள்", "ரத்து செய்ய வேண்டாம்")
 REFUSE_STRONG = rx(
     "cancel~", "never ordered", r"(?:did not|didn't|didnt|not|haven't) order(?:ed)?", "not mine",
@@ -92,6 +93,19 @@ REFUSE_WEAK = rx(
 FAMILY = rx(r"(?:brother|sister|wife|husband|son|daughter|father|mother|mom|dad|bhai|behen|biwi|papa|"
             r"mummy|beta|beti)(?: ne)?(?: \w+)? (?:ordered|did|order kiya|mangaya|mangwaya)",
             "(?:भाई|बहन|पत्नी|पति|बेटे|बेटी|पापा|मम्मी) ने", "தம்பி|அண்ணன்|மனைவி|கணவர்")
+
+_WHOM = r"(?:you(?! up)|your|him|his|her|them|the|that|this)(?! (?:order|parcel|box|deal|time|traffic))"
+THREAT = rx(  # towards our staff: a person must see it at once
+    rf"(?:i will|i'll|ill|i am going to|i'm going to|gonna) (?:beat|kill|hit|hurt|slap|attack|shoot|stab|burn|smash|break) {_WHOM}",
+    "(?<!call )(?<!phone )(?<!chakkar )maa?runga", "maa?r (?:dunga|daa?lunga)", "pee?tunga", "jaan se maa?r~", "goli maa?r~",
+    "(?:haath|taa?ng|pair) tod~", "thappad", "मारूंगा", "मारूँगा", "मार (?:दूंगा|दूँगा|डालूंगा|डालूँगा)", "पीटूंगा", "पीटूँगा", "जान से मार~", "गोली मार~",
+    "அடிப்பேன்", "உதைப்பேன்", "கொன்றுவிடுவேன்", "கொல்லுவேன்", "வெட்டுவேன்")
+DISTRESS = rx(  # the customer may be in danger
+    "kill(?:ing)? myself", "end(?:ing)? my life", "suicid~", "want to die", "(?:don't|dont|do not) want to live", "hurt(?:ing)? myself",
+    "khudkh?ushi", "aatmahatya", "marna chaht~", "mar jana chaht~", "jeena nahin? chaht~", "jaan de dung[ai]", "आत्महत्या", "खुदकुशी",
+    "मरना चाहत~", "मर जाना चाहत~", "जीना नहीं चाहत~", "जान दे दूं?गी?", "தற்கொலை", "சாக விரும்ப", "சாகணும்", "வாழ விரும்பவில்லை")
+ADULT = rx("sex", "sexy", "nudes?", "naked", "porn", "horny", "boobs?", "sleep with me", "kiss me", "sogi", "chuda~", "lund", "chumma do",
+           "सेक्स~", "नंगी", "चुम्मा", "செக்ஸ்", "நிர்வாண")
 
 YES = rx(
     "yes", "yeah", "yep", "yup", "^ya", "y", "ok", "okay", "okey", "correct", "right", "sure", "confirm~",

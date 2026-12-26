@@ -1,6 +1,8 @@
 """Carry out a confirmed plan. Each write is saved before it is sent and can be retried safely."""
+from datetime import date
+
 from backend.services.language.replies import SLOTS, say
-from backend.services.planning import plan_actions, show_day
+from backend.services.planning import fit_date, ist_now, plan_actions, show_day
 from backend.services.tms import TMSClient, TMSError, TMSRejected, TMSUnavailable
 
 MAX_ROUNDS = 5
@@ -15,8 +17,8 @@ class PlanFailed(Exception):
 
 
 class PlanWriter:
-    def __init__(self, store):
-        self.store = store
+    def __init__(self, store, now=ist_now):
+        self.store, self.now = store, now
 
     def run(self, tms: TMSClient, cid: str, awb: str, st: dict, by: str = "customer") -> tuple[str, list[str]]:
         """Finish every step of st["plan"]. Finished steps are removed, so running again is safe."""
@@ -41,14 +43,17 @@ class PlanWriter:
             self.store.end_write(action, decision, "done")
         return DONE, texts
 
-    @staticmethod
-    def _send(tms: TMSClient, awb: str, action: str, plan: dict, decision: str) -> dict:
+    def _send(self, tms: TMSClient, awb: str, action: str, plan: dict, decision: str) -> dict:
         if action == "address":
             a = plan["address"]
             return tms.update_address(awb, a["line1"], a.get("landmark", ""), a["city"], a["pincode"], decision)
         if action == "prepaid":
             return tms.switch_to_prepaid(awb, decision)
         if action == "reattempt":
+            want = {"date": plan["day"], "slot": plan["slot"]}
+            over = fit_date(date.fromisoformat(plan["day"]), plan["slot"], self.now())[1] == "note_past"
+            if over and tms.get_shipment(awb)["next_attempt"] != want:       # a late retry must not book a finished slot
+                raise TMSRejected(0, "SLOT_OVER", "this slot has already ended")
             return tms.reattempt(awb, plan["day"], plan["slot"], decision, note="Confirmed on chat")
         if action == "rto":
             return tms.mark_rto(awb, plan["rto"], decision)

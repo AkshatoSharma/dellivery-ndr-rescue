@@ -174,9 +174,14 @@ class Signals:
     no: bool = False
     thanks: bool = False
     human: bool = False
+    threat: bool = False             # towards our staff
+    distress: bool = False           # the customer may be in danger
+    adult: bool = False
     info: bool = False
     back: bool = False               # a bare "return"
     conflict: bool = False           # the two readers disagree
+    maybe_refuse: bool = False       # only the LLM thinks so: we ask
+    maybe_stop: bool = False
     address_ok: bool = False
     address_word: bool = False
     skip: bool = False
@@ -226,6 +231,7 @@ def understand(raw: str, today: date, expecting: str | None = None) -> Signals:
                      and not re.search(r"\bSTOP (?:THE|MY|THIS)? ?(?:DELIVERY|ORDER|PARCEL)", raw, re.I)
                      and not re.search(r"\b(?:DON'T|DONT) STOP", raw, re.I))
     s.abuse = bool(ABUSE.search(text))
+    s.threat, s.distress, s.adult = (bool(p.search(text)) for p in (THREAT, DISTRESS, ADULT))
     s.discount = bool(DISCOUNT.search(text))
     s.already_paid = bool(ALREADY_PAID.search(text))
     s.prepaid = bool(_mentions(text, [(PREPAID, True)])) and not s.already_paid

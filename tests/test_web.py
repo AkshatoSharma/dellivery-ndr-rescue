@@ -300,3 +300,31 @@ def test_hooks_wait_for_the_write_when_the_minute_is_full(site, source, written)
         site.app.state.tms_for("own").get_shipment(awb)
     site.agent.reply(cid, "yes")
     assert site.fake.ships[awb]["timeline"] == written
+
+
+def test_changing_the_ip_does_not_give_more_password_guesses(site):
+    codes = []
+    for i in range(25):
+        browser = TestClient(site.app, headers=ORIGIN, client=(f"10.0.0.{i}", 5000))
+        codes.append(browser.post("/login", data={"username": "admin", "password": f"guess{i}"}).status_code)
+    assert codes == [401] * 20 + [429] * 5
+    assert site.visitor("admin").get("/inbox").status_code == 200          # the one-click demo still works
+
+
+@pytest.mark.parametrize("on_render", [True, False])
+def test_the_visitor_ip_comes_from_cloudflare_only_on_render(on_render):
+    site = Site(render=on_render)
+    codes = []
+    for i in range(35):
+        browser = TestClient(site.app, headers={**ORIGIN, "cf-connecting-ip": "1.2.3.4"}, client=(f"10.0.1.{i}", 5000))
+        codes.append(browser.post("/demo-login/desk", follow_redirects=False).status_code)
+    assert codes.count(429) == (15 if on_render else 0)
+
+
+def test_a_demo_chat_answers_soon_when_the_tms_is_busy(site):
+    import httpx
+    site.app.state.tms_for("own")._http = httpx.Client(base_url="http://tms", transport=httpx.MockTransport(
+        lambda r: httpx.Response(429, headers={"Retry-After": "60"})))
+    started = site.clock()
+    assert site.visitor().post("/demo-chat", data={"language": "en"}).status_code == 503
+    assert site.clock() - started < 25

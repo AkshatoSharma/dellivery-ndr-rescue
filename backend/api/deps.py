@@ -50,8 +50,14 @@ def admin_user(request: Request) -> dict:
     return user
 
 
+def visitor_ip(request: Request) -> str:
+    """On Render, Cloudflare sets this header itself. X-Forwarded-For can be made up by the visitor."""
+    trusted = request.headers.get("cf-connecting-ip") if request.app.state.settings.render else None
+    return trusted or request.client.host
+
+
 def limit(request: Request, throttle: str, key: str = "") -> None:
-    if not request.app.state.throttles[throttle].allow(key or request.client.host):
+    if not request.app.state.throttles[throttle].allow(key or visitor_ip(request)):
         raise HTTPException(429, "Too many requests. Please wait a little and try again.")
 
 

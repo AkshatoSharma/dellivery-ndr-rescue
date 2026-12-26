@@ -48,7 +48,7 @@ The delay is the real problem. Most customers still want the parcel. Nobody asks
 | A misread message becomes a wrong booking | The customer sees the exact plan and must say yes before any write |
 | A retry books twice | One idempotency key per decision, and we read the shipment before and after each write |
 | The TMS is down | The decision is saved first and retried. The customer is told it is being saved |
-| Personal data reaches an LLM provider | Addresses are never sent. Numbers, emails and the first name are masked |
+| Personal data reaches an LLM provider | Messages that look like an address, a name or a secret are not sent. Numbers, emails and the first name are masked |
 | The agent promises money | Replies are fixed templates. The LLM never writes to customers |
 | Messages after STOP | Our own block is saved before the TMS call, so it holds even if the TMS is down |
 

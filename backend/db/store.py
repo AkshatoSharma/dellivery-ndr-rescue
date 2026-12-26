@@ -47,9 +47,10 @@ class Store:
     def shipment(self, awb: str) -> dict | None:
         return self.one("SELECT * FROM shipments WHERE awb=?", awb)
 
-    def set_shipment_status(self, awb: str, status: str, note: str) -> None:
+    def set_shipment_status(self, awb: str, cid: str, status: str, note: str) -> None:
+        """Only the shipment's current chat may change what the desk sees."""
         self.query("UPDATE shipments SET note=?, status_at=CASE WHEN status=? THEN status_at ELSE ? END, status=? "
-                   "WHERE awb=?", note, status, now_iso(), status, awb)
+                   "WHERE awb=? AND conversation_id=?", note, status, now_iso(), status, awb, cid)
 
     # conversations
     def create_conversation(self, awb: str, tms_key: str, source: str, state: dict) -> str:
@@ -57,7 +58,9 @@ class Store:
         self.query("INSERT INTO conversations (id, awb, tms_key, source, status, state, token, created_at) "
                    "VALUES (?,?,?,?,?,?,?,?)", cid, awb, tms_key, source, state["status"], json.dumps(state),
                    secrets.token_urlsafe(32), now_iso())
-        self.query("UPDATE shipments SET conversation_id=? WHERE awb=?", cid, awb)
+        # A test-hook chat never takes the place of a real customer's chat.
+        self.query("UPDATE shipments SET conversation_id=? WHERE awb=? AND NOT (?='eval' AND EXISTS "
+                   "(SELECT 1 FROM conversations c WHERE c.id=shipments.conversation_id AND c.source!='eval'))", cid, awb, source)
         return cid
 
     def conversation(self, cid: str) -> dict | None:

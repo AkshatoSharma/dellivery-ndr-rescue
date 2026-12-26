@@ -7,7 +7,7 @@ from backend.config import Settings
 from backend.db.store import Store
 from backend.services.language.parser import Signals
 from backend.services.llm import LLMReader, Meaning
-from backend.services.masking import looks_like_address, mask
+from backend.services.masking import is_private, mask
 from backend.services.merge import merge
 from tests.helpers import Chat
 
@@ -34,13 +34,10 @@ def test_mask_removes_personal_data(text, hidden):
     assert hidden not in mask(text, "Rahul")
 
 
-def test_short_numbers_survive_masking():
-    assert mask("kal 5 baje, 26/12") == "kal 5 baje, 26/12"
+def test_every_number_is_masked():
+    assert mask("kal 5 baje, cvv 123, ABCDE1234F") == "kal [number] baje, cvv [number] [number]"
 
 
-@pytest.mark.parametrize("text", ["Flat 302 Shanti Apartments", "gali no 5 laxmi nagar", "மகன் வீட்டு எண் 12"])
-def test_addresses_are_recognised(text):
-    assert looks_like_address(text)
 
 
 def test_nothing_private_reaches_the_llm():
@@ -100,8 +97,9 @@ def test_daily_cap_stops_calls():
     ({"day": 1}, "off_topic", "score", lambda s: s.day is None),
     ({"day": 1, "slot": "evening"}, "off_topic", "x", lambda s: s.day),
     ({"refuse": True}, "deliver", "x", lambda s: s.conflict),
-    ({}, "opt_out", "stop messages", lambda s: s.opt_out),
-    ({}, "opt_out", "leave me", lambda s: s.abuse and not s.opt_out),
+    ({}, "opt_out", "stop messages", lambda s: s.maybe_stop and not s.opt_out),
+    ({}, "abuse", "leave me", lambda s: not s.abuse),
+    ({}, "refuse", "take it", lambda s: s.maybe_refuse and not s.refuse),
     ({}, "wants_human", "x", lambda s: s.human)])
 def test_merge(signals, intent, evidence, check):
     s = Signals(**signals)

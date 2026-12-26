@@ -56,10 +56,11 @@ class LLMReader:
         prompt = f"We last asked about: {question}\nMessage: <message>{masked}</message>"
         started, tokens, meaning = time.monotonic(), (0, 0), None
         try:
-            text, tokens = getattr(self, f"_{self.settings.llm_provider}")(prompt)
+            text, used = getattr(self, f"_{self.settings.llm_provider}")(prompt)
+            tokens = int(used[0]), int(used[1])
             self.failures = 0
             meaning = self._parse(text, masked)
-        except (httpx.HTTPError, KeyError, ValueError, TypeError, IndexError) as e:
+        except Exception as e:                       # any strange answer: the rules go on alone
             status = e.response.status_code if isinstance(e, httpx.HTTPStatusError) else ""
             log.warning("llm failed: %s %s", type(e).__name__, status)
             self.failures += 1
