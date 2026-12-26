@@ -250,7 +250,7 @@ class Agent:
                 return self._to_desk(chat, "Wrote again after closing")
         if (st["awaiting"] == "prepaid" and s.no) or (st["awaiting"] == "choice" and s.want):
             st.update(awaiting="when", confused=0, plan=st["plan"] or st.pop("kept", {}))
-            return first + (self._next_step(chat) if st["plan"] else [say("ask_when", lang)])
+            return first + (self._next_step(chat) if st["plan"] else [question(st, lang)])
         if moved_on:
             st["confused"] = 0
             if st["plan"]:                                # the plan from before we asked about a return
@@ -406,7 +406,7 @@ class Agent:
             if silent:
                 return []
             return [" ".join(texts + ([] if retry else [say("saving", lang)]))]
-        st.update(awaiting=None, plan={})
+        st.update(awaiting=None, plan={}, returned=returning)
         if silent:
             return []
         if st["status"] == "ops" and by == "customer" and not returning:

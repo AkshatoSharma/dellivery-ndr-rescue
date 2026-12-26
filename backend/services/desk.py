@@ -27,7 +27,8 @@ class Desk:
                 return
             chat.st.update(status="open", desk=None, confused=0, reminded=False, note="")
             if chat.st["awaiting"] != "writing":        # never drop a booking that is still being saved
-                chat.st.update(awaiting="when", plan={}, kept={})
+                finished = "returned" if chat.st.get("returned") else "resolved" if chat.st["booked"] else None
+                chat.st.update(status=finished or "open", awaiting=None if finished else "when", plan={}, kept={})
             self.store.stamp(cid, "last_out_at")
             self.store.add_event(chat.awb, cid, "given_back", by=user)
             self.agent._save(chat)

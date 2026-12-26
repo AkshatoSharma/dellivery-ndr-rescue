@@ -134,7 +134,7 @@ def test_yes_return_does_not_book(text):
 
 def test_replies_fit_the_question():
     chat = Chat()
-    assert "Which day" in chat.say("tomorrow evening", "yes", "can I change it?")
+    assert "tell me the new day" in chat.say("tomorrow evening", "yes", "can I change it?")
     assert chat.say("saturday morning", "no") and "only help" not in Chat(F).say("No, I will pay cash")
 
 

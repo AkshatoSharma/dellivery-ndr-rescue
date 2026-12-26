@@ -87,6 +87,8 @@ def question(st: dict, lang: str) -> str:
         return say("ask_slot", lang, day=show_day(plan, lang))
     if waiting == "when" and "slot" in plan and "day" not in plan:
         return say("ask_day", lang, slot=SLOTS[lang][plan["slot"]])
+    if st["booked"] and waiting in (None, "when"):
+        return say("already_booked", lang, day=show_day(st["booked"], lang), slot=SLOTS[lang][st["booked"]["slot"]])
     return say(QUESTIONS.get(waiting, "ask_when"), lang)
 
 

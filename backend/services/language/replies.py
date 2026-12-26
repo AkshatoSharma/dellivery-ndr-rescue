@@ -104,6 +104,11 @@ T = {
  "done_slot": {
   "en": "Done. Your delivery is booked for {day}, {slot}.", "hinglish": "Ho gaya. Aapki delivery {day}, {slot} ke liye book hai.",
   "hi": "हो गया। आपकी डिलीवरी {day}, {slot} के लिए बुक है।", "ta": "முடிந்தது. உங்கள் டெலிவரி {day}, {slot} பதிவு செய்யப்பட்டது."},
+ "already_booked": {
+  "en": "Your delivery is booked for {day}, {slot}. To change it, tell me the new day and time.",
+  "hinglish": "Aapki delivery {day}, {slot} ke liye book hai. Badalna ho to naya din aur time batayein.",
+  "hi": "आपकी डिलीवरी {day}, {slot} के लिए बुक है। बदलना हो तो नया दिन और समय बताएँ।",
+  "ta": "உங்கள் டெலிவரி {day}, {slot} பதிவு செய்யப்பட்டுள்ளது. மாற்ற வேண்டுமானால் புதிய நாளையும் நேரத்தையும் சொல்லுங்கள்."},
  "confirm_rto": {
   "en": "Okay. Should we cancel the delivery and return this order to the seller?",
   "hinglish": "Theek hai. Kya hum delivery cancel karke order seller ko wapas bhej dein?",

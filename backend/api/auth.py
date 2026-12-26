@@ -14,6 +14,7 @@ router = APIRouter(dependencies=[Depends(same_origin)])
 NAMES = ("Rahul Sharma", "Meena Iyer", "Imran Khan", "Pooja Nair", "Arjun Rao", "Kavya Singh")
 
 
+@router.head("/")
 @router.get("/")
 def home(request: Request):
     if current_user(request):
