@@ -173,16 +173,20 @@ Same code, different settings.
 
 The LLM is a separate choice. We wrote 60 new messages after the rules were finished and ran them once each way:
 
-| | Rules only | Rules plus Gemini free |
+| | Rules only | Rules plus Gemini (free plan) |
 |---|---|---|
 | Right outcome, first run | 41 of 60 | 52 of 60 |
 | Wrong booking or return | 0 | 0 |
 | Extra time per message | None | 2.1 s on average, 6 s at worst |
 | Cost | ₹0 | ₹0, with a limit on calls per minute |
 
-So the LLM is on. When it is slow, full or down, the app goes on with the rules. After three failures in a row it is left alone for a minute. We then fixed the rules for some of the misses, so a new run on the same 60 messages is no longer a fair test.
+So the LLM is on. All of our own tests ran on the free plan. It limits calls per minute, so the live app uses a small prepaid balance with the same key and code, in case many people test at once. If the balance runs out, the rules go on alone.
 
-**Before real customers:** the free Gemini plan may use what we send to improve Google products. We hold back addresses, names and secrets as far as we can recognise them, but a real rollout should use a paid plan.
+**Cost per rescue** = Gemini cost of the chats ÷ deliveries booked again. Gemini reports the tokens of every call and we store them. The price is $0.30 for a million input tokens and $2.50 for a million output tokens. One call uses roughly 350 and 30 tokens, so it costs about 2 paise. The server is not part of this number.
+
+When it is slow, full or down, the app goes on with the rules. After three failures in a row it is left alone for a minute. We then fixed the rules for some of the misses, so a new run on the same 60 messages is no longer a fair test.
+
+**Before real customers:** the free Gemini plan may use what we send to improve Google products. We hold back addresses, names and secrets as far as we can recognise them, but a real rollout must stay on a paid plan.
 
 ## Next steps
 Get the real delivery result, send the chat link through WhatsApp, move to Postgres, and review the messages that ended with "Could not understand the customer" every week.

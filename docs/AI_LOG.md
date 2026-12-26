@@ -21,6 +21,7 @@ flowchart LR
 | The desk and the manager need different views | Desk and admin logins, dark mode, voice call later | The ops console |
 | What do we get for free, and what is worth paying for? | Compare both, then choose | The comparison in ARCHITECTURE.md |
 | Can an LLM help with messages the rules miss? | Gemini as a second reader, on the free plan | 41 of 60 right became 52 of 60 on new messages |
+| The free Gemini plan works, but what if many judges test at the same moment? | A small prepaid balance, no automatic top-up | The real price in the settings, so the metrics show the true cost per rescue |
 | How much power should the LLM have? I asked what we would lose first | It may help to understand, it may not act alone | A wrong LLM answer can no longer return a parcel or stop messages |
 | What if someone asks about cricket, sends adult messages or shares bank details? | The bot needs guardrails and must protect private data | Filters before the LLM, and handling for abuse, threats and self-harm |
 | Will it hold for 2,000 clients? | Test it before we claim it | A load test, and a fix for the freeze it found |
@@ -74,6 +75,8 @@ I looked at the options and trade-offs for each, and chose these.
 | Me, chatting by hand | After booking a slot, "change my payment" was not understood | The agent takes any request at any time, also two in one message |
 | Last QA round, submission day | A stranger could lock the desk out with wrong passwords. "tomorrow or Saturday" was booked without asking which | Higher limit per account. The agent now asks which day |
 | Me, on the real sandbox | `POST /v1/sandbox/ndr` started to answer 500 | Compared the request from every version: identical. Added a fallback for demo chats. The organisers then confirmed an outage and moved the sandbox to a new address |
+| My test chat on the live app, submission day | After the desk gave a booked chat back, the agent asked for a day again | It now repeats the booking and sends no reminder |
+| Check of the live app after that | The page still said "on delivery" after a switch to online payment | The order card now follows the payment |
 
 ## Where the AI was wrong
 - It said an address could never reach the LLM. QA showed that it could.

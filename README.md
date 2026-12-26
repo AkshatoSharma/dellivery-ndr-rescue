@@ -74,7 +74,7 @@ POST /api/eval/conversations/{id}/messages   {"text": "..."}
 | G2 Settings per brand | Done |
 | Bonus: pincode check, Hindi and Tamil script | Done |
 | Bonus: voice call | Not built |
-| LLM reader (Gemini or Claude) | Done with Gemini free, off by default and on in `render.yaml`. Claude is built but only tested with fake replies |
+| LLM reader (Gemini or Claude) | Done with Gemini. It works on the free plan. The live app has a small prepaid balance, so many testers at once do not hit the free limit. Off by default, on in `render.yaml`. Claude is built but only tested with fake replies |
 | WhatsApp | Not built. Customers use a web chat link |
 
 ## Tests
